@@ -191,19 +191,34 @@
     };
   }
 
-  function split() {
+  function visiblePanels() {
     const panels = all(".game");
-    fade("[data-scene]:not(.shelf), [data-corner]", 0, 1, { duration: 700, delay: 250 });
+    const visible = panels.filter((el) => {
+      const b = el.getBoundingClientRect();
+      return b.bottom > 0 && b.top < innerHeight;
+    });
+    return (visible.length ? visible : panels.slice(0, 12)).slice(0, 16);
+  }
+
+  function split() {
+    const allPanels = all(".game");
+    const panels = visiblePanels();
+    const animated = new Set(panels);
+    fade("[data-scene]:not(.shelf), [data-corner], .shelf-bar, .more", 0, 1, { duration: 700, delay: 250 });
     if (!panels.length) {
       fade(".shelf", 0, 1, { duration: 500 });
       return run(droplet(), [at(centre()), at({ ...centre(), r: 0 })], { duration: 400 });
     }
+    for (const panel of allPanels) {
+      if (!animated.has(panel)) panel.style.visibility = "hidden";
+    }
+    const step = Math.min(STAGGER, Math.floor(420 / Math.max(1, panels.length)));
     return Promise.all(panels.map(async (panel, i) => {
       const { middle, small, full } = shapes(panel);
       const drop = droplet();
       panel.style.visibility = "hidden";
       await run(drop, [at(centre()), at(middle)], {
-        duration: TRAVEL, delay: 120 + i * STAGGER, easing: "cubic-bezier(0.6, 0, 0.2, 1)",
+        duration: TRAVEL, delay: 120 + i * step, easing: "cubic-bezier(0.6, 0, 0.2, 1)",
       });
       const text = [...panel.children].map((el) =>
         run(el, [{ opacity: 0 }, { opacity: 1 }], { duration: 300, delay: OPEN * 0.6 }));
@@ -215,17 +230,23 @@
   }
 
   function merge() {
-    const panels = all(".game");
-    fade("[data-scene]:not(.shelf), [data-corner]", 1, 0, { duration: 500 });
+    const allPanels = all(".game");
+    const panels = visiblePanels();
+    const animated = new Set(panels);
+    fade("[data-scene]:not(.shelf), [data-corner], .shelf-bar, .more", 1, 0, { duration: 500 });
     if (!panels.length) {
       fade(".shelf", 1, 0, { duration: 300 });
       return run(droplet(), [at({ ...centre(), r: 0 }), at(centre())], { duration: 400 });
     }
+    for (const panel of allPanels) {
+      if (!animated.has(panel)) panel.style.visibility = "hidden";
+    }
+    const step = Math.min(STAGGER * 0.6, Math.floor(260 / Math.max(1, panels.length)));
     return Promise.all(panels.map(async (panel, i) => {
       const { middle, small, full } = shapes(panel);
       for (const el of panel.children) run(el, [{ opacity: 1 }, { opacity: 0 }], { duration: 140 });
       await run(panel, [full, small], {
-        duration: OPEN * 0.7, delay: i * STAGGER * 0.6, easing: "cubic-bezier(0.6, 0, 0.3, 1)",
+        duration: OPEN * 0.7, delay: i * step, easing: "cubic-bezier(0.6, 0, 0.3, 1)",
       });
       const drop = droplet();
       const joined = run(drop, [at(middle), at(centre())], {

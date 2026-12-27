@@ -91,6 +91,64 @@ body {
   padding: clamp(1.5rem, 5vh, 4rem) 0 4rem;
 }
 
+.shelf-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 2rem;
+}
+
+.search {
+  width: min(22rem, 100%);
+  padding: 0.45rem 0;
+  border: 0;
+  border-bottom: 1px solid rgba(242, 244, 245, 0.22);
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 1.125rem;
+  transition: border-color 0.2s;
+}
+
+.search::placeholder { color: var(--muted); }
+
+.search:focus {
+  outline: none;
+  border-bottom-color: var(--text);
+}
+
+.count {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.more {
+  display: block;
+  margin: 2.5rem auto 0;
+  padding: 0.75rem 1.75rem;
+  border: 1px solid rgba(242, 244, 245, 0.2);
+  border-radius: 999px;
+  background: var(--air);
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+  transition: border-color 0.2s, color 0.2s;
+}
+
+.more[hidden] { display: none; }
+
+.more:hover {
+  border-color: var(--text);
+  color: var(--text);
+}
+
+.more:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: 0.25rem;
+}
+
 .games {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(15rem, 100%), 1fr));
@@ -104,6 +162,7 @@ body {
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
+  gap: 0.25rem;
   aspect-ratio: 4 / 5;
   padding: 1.5rem;
   border-radius: 1.25rem;
@@ -112,7 +171,11 @@ body {
   text-decoration: none;
 }
 
-.game-title { font-size: 1.75rem; line-height: 1.2; }
+.game-title {
+  font-size: clamp(1.15rem, 2vw, 1.5rem);
+  line-height: 1.2;
+  overflow-wrap: break-word;
+}
 
 .game-about { color: var(--muted); }
 
@@ -123,7 +186,7 @@ body {
 a.game:focus-visible {
   outline: 2px solid var(--text);
   outline-offset: 0.25rem;
-  border-radius: 0.25rem;
+  border-radius: 1.25rem;
 }
 
 .notice { margin: 0; color: var(--muted); }
