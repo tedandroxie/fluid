@@ -1,0 +1,134 @@
+<html lang="en-us">
+
+<head>
+  
+    <script src="/assets/js/loader-ui.js?v=5ihzga0k8a"></script>
+    <script src="/assets/js/game-loader.js?v=5ihzga0k8a" data-title="Escape Road City 2"></script>
+    <script>
+      GameLoader.unity([
+        ["Build/escape-road-city-2-v25022604.data.unityweb", 20115961],
+        ["Build/escape-road-city-2-v25022604.framework.js.unityweb", 156668],
+        ["Build/escape-road-city-2-v25022604.wasm.unityweb", 10790281],
+      ]);
+    </script>
+    <script>
+      // The engine loads AZ Games' SDK from games.azgame.io, for their ads and
+      // a list of allowed sites that does not have 55GMS. We have permission to
+      // host the game and it runs without the SDK, so it gets the empty
+      // gmsoftsdk_v5.js in its own folder instead.
+      (function () {
+        var src = Object.getOwnPropertyDescriptor(
+          HTMLScriptElement.prototype,
+          "src",
+        );
+        Object.defineProperty(HTMLScriptElement.prototype, "src", {
+          ...src,
+          set(value) {
+            var sdk = /\/gmsoftsdk_v5\.js$/.test(String(value));
+            src.set.call(this, sdk ? "gmsoftsdk_v5.js" : value);
+          },
+        });
+      })();
+    </script>
+    <base href="https://cdn.jsdelivr.net/gh/55gms/assets@93660fe9a425afe4366f71a24c2b92b1c37f832d/misc/escaperoadcity2/">
+    <meta charset="utf-8" />
+    <title>Escape Road</title>
+    <style>
+        html,
+        body {
+            background: #231F20;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            padding: 0;
+            margin: 0;
+        }
+
+        #gameContainer {
+            position: absolute;
+        }
+
+        #gameContainer canvas {
+            position: absolute;
+        }
+    </style>
+    <style>
+    </style>
+</head>
+
+<body>
+
+    <script id="gmsoft-jssdk" src="gmsoftsdk_v5.js"></script>
+
+    <div id="gameContainer" style="display:none;">
+        <canvas id="unity-canvas"></canvas>
+    </div>
+
+    <script>
+        function firebaseLogEvent(event_name) {
+            console.log('firebaseLogEvent (stubbed):', event_name);
+        }
+        function firebaseLogEventParameter(event_name, event_param) {
+            console.log('firebaseLogEventParameter (stubbed):', event_name, event_param);
+        }
+        function firebaseSetUserProperties(props) {
+            console.log('firebaseSetUserProperties (stubbed):', props);
+        }
+    </script>
+
+    <script>
+        var canvas = document.getElementById("unity-canvas");
+        var container = document.getElementById("gameContainer");
+
+        var buildUrl = "Build";
+        var config = {
+            dataUrl: buildUrl + "/escape-road-city-2-v25022604.data.unityweb",
+            frameworkUrl: buildUrl + "/escape-road-city-2-v25022604.framework.js.unityweb",
+            codeUrl: buildUrl + "/escape-road-city-2-v25022604.wasm.unityweb",
+            streamingAssetsUrl: new URL("StreamingAssets", document.baseURI).href,
+            companyName: "azgames.io",
+            productName: "Tung Sahur Horror",
+            productVersion: "25051505",
+            pubId: "",
+            gameId: "escape-road-city-2",
+            enableMoreGame: "yes",
+            enablePromotion: true,
+            eventLog: false
+        };
+
+        function onResize() {
+            var w = window.innerWidth;
+            var h = window.innerHeight;
+            var r = 540 / 960;
+            if (w * r > h) w = Math.ceil(h / r);
+            h = Math.floor(w * r);
+            container.style.width = canvas.style.width = w + "px";
+            container.style.height = canvas.style.height = h + "px";
+            container.style.top = Math.floor((window.innerHeight - h) / 2) + "px";
+            container.style.left = Math.floor((window.innerWidth - w) / 2) + "px";
+        }
+        onResize();
+        window.addEventListener("resize", onResize);
+
+        function initGameLoad() {
+            var script = document.createElement("script");
+            script.src = buildUrl + "/escape-road-city-2-v25022604.loader.js";
+            script.onload = function () {
+                createUnityInstance(canvas, config).then(function (instance) {
+                    window.unityInstance = instance;
+                    setTimeout(function () {
+                        container.style.display = "block";
+                        window.focus();
+                    }, 500);
+                }).catch(function (msg) {
+                    alert(msg);
+                });
+            };
+            document.body.appendChild(script);
+        }
+
+        initGameLoad();
+    </script>
+</body>
+
+</html>

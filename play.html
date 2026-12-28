@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Play | Fluid</title>
+  <meta name="theme-color" content="#0F1215">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 17v11' stroke='%23F2F4F5' stroke-width='5' stroke-linecap='round'/%3E%3Ccircle cx='16' cy='6' r='5' fill='%23F2F4F5'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gabarito:wght@400&display=swap">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body class="play-page">
+  <header class="play-bar">
+    <a class="back-link" href="games.html">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M15 18l-6-6 6-6"/>
+      </svg>
+      <span>Back</span>
+    </a>
+    <span class="play-title" id="play-title"></span>
+  </header>
+
+  <iframe
+    class="play-frame"
+    id="play-frame"
+    title="Game"
+    allow="autoplay; fullscreen; gamepad; pointer-lock; clipboard-read; clipboard-write"
+    allowfullscreen
+  ></iframe>
+
+  <main class="play-empty" id="play-empty" hidden>
+    <p class="notice">Game not found.</p>
+    <a class="back-link" href="games.html">Back to games</a>
+  </main>
+
+  <script src="games.js"></script>
+  <script>
+    (() => {
+      const games = window.FLUID_GAMES || [];
+      const params = new URLSearchParams(location.search);
+      const requested = params.get("game") || "";
+      const entry = games.find((g) => g.href === requested);
+      const frame = document.getElementById("play-frame");
+      const titleEl = document.getElementById("play-title");
+      const empty = document.getElementById("play-empty");
+
+      if (!entry) {
+        frame.hidden = true;
+        empty.hidden = false;
+        return;
+      }
+
+      document.title = `${entry.title} | Fluid`;
+      titleEl.textContent = entry.title;
+      frame.title = entry.title;
+      frame.addEventListener("load", () => {
+        try {
+          frame.contentWindow?.focus();
+        } catch {}
+      });
+      frame.src = entry.href;
+    })();
+  </script>
+</body>
+</html>

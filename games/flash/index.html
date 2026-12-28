@@ -1,0 +1,166 @@
+<!doctype html>
+<html>
+  <head>
+
+    <title>Flash Player</title>
+    <link rel="icon" type="image/x-icon" href="/img/canvas.ico" />
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        background: #000;
+        overflow: hidden;
+        font-family: sans-serif;
+      }
+
+      #ffd {
+        height: 200px;
+        width: 400px;
+        position: absolute;
+        background-color: #dddddd;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        text-align: center;
+        border-radius: 2px;
+        overflow: auto;
+        z-index: 5;
+      }
+
+      #ffd::before {
+        opacity: 0;
+        width: 100%;
+        height: 0px;
+        background-color: #333333;
+        content: "Drop File Here";
+        position: absolute;
+        top: 0px;
+        left: 0px;
+        z-index: 10;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 30px;
+        font-weight: bold;
+        color: white;
+      }
+
+      #ffd.filehover::before {
+        opacity: 1;
+        height: 100%;
+      }
+
+      #ffd.filehover {
+        border: 2px dashed #dddddd;
+        background-color: #333333;
+      }
+
+      input[type="file"] {
+        display: none;
+      }
+
+      #upload + label {
+        border: 1px solid rgb(118, 118, 118);
+        border-radius: 2px;
+        padding: 4px;
+        margin: 10px;
+        font-size: 13px;
+        background-color: white;
+        display: inline-block;
+        transition: ease 0.1s;
+        user-select: none;
+      }
+
+      #upload + label:hover {
+        background-color: #eee;
+      }
+    </style>
+  </head>
+
+  <body>
+    <div id="flint" style="position: fixed; inset: 0"></div>
+    <div id="ffd" style="display: none">
+      <input id="upload" type="file" accept=".swf" />
+      <label for="upload">Click to open SWF file</label>
+      <div>Or Drag and Drop file here</div>
+    </div>
+    <script type="module">
+      import { mount } from "https://cdn.jsdelivr.net/gh/55gms/assets@0c28712f618bcfb94d72c4a41a3c53377a786df6/lib/flint/1.0.4/flint.js";
+
+      const cdn = "https://cdn.jsdelivr.net/gh/55gms/assets@28f2cc395f1ef1e4b81711e0e99ceab58ce29bb1/misc/flash/swf/";
+      // Where Ruffle said these movies came from, so their saves keep their keys.
+      const movieUrl = new URL("movie.swf", location.href).href;
+      // Links a game opens that should stay on 55GMS.
+      const LINKS = {
+        "fancy-pants-adventure2.swf": {
+          "http://armorgames.com/play/301/fancy-pants-adventures": "/games/flash/index.html?swf=fancypantsadventure.swf",
+        },
+      };
+      const container = document.getElementById("flint");
+      const ffd = document.getElementById("ffd");
+      const upload = document.getElementById("upload");
+
+      let handle = null;
+      let fileUrl = null; // the blob: URL of an opened file, while it plays
+
+      function stop() {
+        if (handle) handle.destroy();
+        handle = null;
+        if (fileUrl) URL.revokeObjectURL(fileUrl);
+        fileUrl = null;
+      }
+
+      // A movie that cannot start (a bad address, one that will not download,
+      // or not a SWF) gives the file picker back, as the Ruffle page did.
+      function start(swf, name, gameId) {
+        ffd.style.display = "none";
+        ffd.classList.remove("filehover");
+        try {
+          const mine = mount(container, { swf, movieUrl, gameId, links: LINKS[name] });
+          handle = mine;
+          mine.ready.catch(() => {
+            if (handle !== mine) return;
+            stop();
+            ffd.style.display = "block";
+          });
+        } catch {
+          stop();
+          ffd.style.display = "block";
+        }
+      }
+
+      function startFile(file) {
+        if (!file) return;
+        stop();
+        fileUrl = URL.createObjectURL(file);
+        start(fileUrl, file.name, "");
+      }
+
+      upload.onchange = () => {
+        const file = upload.files[0];
+        // Cleared, so choosing the same file again after a failure starts it.
+        upload.value = "";
+        startFile(file);
+      };
+      document.ondragenter = (e) => {
+        if (e.dataTransfer.types.includes("Files")) ffd.classList.add("filehover");
+      };
+      ffd.ondragover = (e) => e.preventDefault();
+      ffd.ondrop = (e) => {
+        if (!e.dataTransfer.types.includes("Files")) return;
+        e.preventDefault();
+        startFile(e.dataTransfer.files[0]);
+      };
+
+      const name = new URLSearchParams(location.search).get("swf");
+      if (name) {
+        const swf = /^(https?:)?\/\//i.test(name) ? name : cdn + name;
+        const gameId = "flash-" + name.replace(/\.[a-z0-9]+$/i, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+        start(swf, name, gameId);
+      } else {
+        ffd.style.display = "block";
+      }
+    </script>
+  </body>
+</html>

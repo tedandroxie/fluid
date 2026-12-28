@@ -1,0 +1,41 @@
+<!doctype html>
+<html>
+  <head>
+    
+    <script src="/assets/js/game-parts.js?v=6"></script>
+    <base href="https://cdn.jsdelivr.net/gh/55gms/assets@e6dafba78d77deea9bf03d88e4d94efec394ef58/misc/henry-stickmin-infiltrating-the-airship/">
+    <script>
+    GameParts.serve({
+      "infiltratingtheairship.swf": ["infiltratingtheairship.swf.part1","infiltratingtheairship.swf.part2","infiltratingtheairship.swf.part3"],
+    });
+  </script>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Infiltrating the Airship | </title>
+    <style>
+        body {
+          margin: 0;
+          padding: 0;
+          background-color: black;
+        }
+      </style>
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        background: #000;
+        overflow: hidden;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="flint" style="position: fixed; inset: 0"></div>
+    <script type="module">
+      import { mount } from "https://cdn.jsdelivr.net/gh/55gms/assets@0c28712f618bcfb94d72c4a41a3c53377a786df6/lib/flint/1.0.4/flint.js";
+      mount(document.getElementById("flint"), {
+        swf: "infiltratingtheairship.swf",
+        gameId: "henry-stickmin-infiltrating-the-airship",
+      });
+    </script>
+  </body>
+</html>

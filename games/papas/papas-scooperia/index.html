@@ -1,0 +1,26 @@
+<!doctype html>
+<html>
+  <head>
+    <script src="/assets/js/sdk-compat.js" data-compat="poki"></script>
+    <title>Google</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        background: #000;
+        overflow: hidden;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="flint" style="position: fixed; inset: 0"></div>
+    <script type="module">
+      import { mount } from "https://cdn.jsdelivr.net/gh/55gms/assets@0c28712f618bcfb94d72c4a41a3c53377a786df6/lib/flint/1.0.4/flint.js";
+      mount(document.getElementById("flint"), {
+        swf: "https://cdn.jsdelivr.net/gh/55gms/assets@4bcefd9ea69f3b41c0225747f3ef5394ef5439b4/misc/papas/papas-scooperia/papas-scooperia.swf",
+        gameId: "papas-papas-scooperia",
+      });
+    </script>
+  </body>
+</html>

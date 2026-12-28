@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <title>Last Stop Blackjack</title>
+    <meta name="theme-color" content="#08091d" />
+    
+    <base
+      href="https://cdn.jsdelivr.net/gh/55gms/assets@0fd54db40c606546a069eee0eb5fa28b1edc86e9/misc/blackjack/"
+    />
+    <link rel="preload" href="express.webp" as="image" />
+    <link rel="stylesheet" href="rail.css" />
+    <script type="module" src="rail.js"></script>
+  </head>
+  <body>
+    <section id="station">
+      <div id="lights" aria-hidden="true"></div>
+      <div id="host" aria-hidden="true"></div>
+      <p id="hello" aria-live="polite"></p>
+      <nav>
+        <h1 aria-label="Last Stop Blackjack"></h1>
+        <div id="who"></div>
+        <button id="board" class="red" disabled>Loading…</button>
+        <div class="pair">
+          <button id="go-shared" disabled>Multiplayer</button>
+          <button id="go-race" disabled>Race</button>
+        </div>
+        <div class="pair">
+          <button id="go-shop" disabled>Shop</button>
+          <button id="go-stamps" disabled>Achievements</button>
+        </div>
+        <div class="pair">
+          <button id="go-ranks" disabled>Leaderboard</button>
+          <button data-rules disabled>How to play</button>
+        </div>
+      </nav>
+    </section>
+    <section id="panel" hidden role="dialog" aria-labelledby="panel-title">
+      <div class="sheet">
+        <header>
+          <h2 id="panel-title"></h2>
+          <button id="panel-close">Back</button>
+        </header>
+        <div id="panel-body"></div>
+      </div>
+    </section>
+    <main hidden>
+      <div id="felt" aria-hidden="true"></div>
+      <header>
+        <span>Bank <b id="bank"></b></span><span>Bet <b id="bet"></b></span
+        ><span id="where"></span>
+      </header>
+      <aside>
+        <div id="porter"></div>
+        <div id="quip" aria-live="polite"></div>
+      </aside>
+      <div id="house"></div>
+      <div id="result" role="status"></div>
+      <div id="clock" aria-live="polite"></div>
+      <div id="hands"></div>
+      <div id="emotes" hidden></div>
+      <footer id="actions"></footer>
+    </main>
+    <div id="tools">
+      <button id="audio" aria-label="Sound" aria-pressed="true">
+        <svg viewBox="0 0 32 32">
+          <path fill="currentColor" d="M3 12h6l8-7v22l-8-7H3z" />
+          <path id="waves" d="M20 10q6 6 0 12M24 6q10 10 0 20" />
+          <path id="cross" d="M21 12l8 8m0-8-8 8" />
+        </svg>
+      </button>
+      <button id="pause" aria-label="Pause" hidden>
+        <svg viewBox="0 0 32 32">
+          <path stroke-width="5" d="M10 6v20M22 6v20" />
+        </svg>
+      </button>
+    </div>
+    <div id="toasts" aria-live="polite"></div>
+    <dialog id="ticket" aria-labelledby="heading">
+      <h2 id="heading"></h2>
+      <article hidden>
+        <p>
+          Beat the dealer without going over 21. Faces count 10. Aces count 1 or
+          11.
+        </p>
+        <p>
+          <strong>Hit</strong> to draw. <strong>Stand</strong> to keep your
+          total. On your first two cards, <strong>double</strong> your bet for
+          one last card or <strong>split</strong> equal values into two hands.
+        </p>
+        <p>
+          A first-deal 21 pays 3:2. Other wins pay 1:1. Ties return your bet.
+          Split aces get one card each.
+        </p>
+        <p>
+          <strong>Tables.</strong> Every table has its own dealer, its own
+          betting limits and one twist to the rules. A table unlocks for good
+          the first time your bank reaches its unlock amount.
+        </p>
+        <p>
+          Out of chips? Restart with 500. Chips buy card backs, felts, chips and
+          portraits in the shop.
+        </p>
+        <p>
+          Keys: <strong>H</strong> hit, <strong>S</strong> stand,
+          <strong>D</strong> double, <strong>P</strong> split,
+          <strong>R</strong> surrender, <strong>Esc</strong> pause.
+        </p>
+      </article>
+      <button id="resume" class="red"></button>
+      <button data-rules>How to play</button>
+      <button id="exit">Leave the table</button>
+    </dialog>
+    <dialog id="arrive" class="ticket" aria-labelledby="arrive-name">
+      <p class="kicker">Next table</p>
+      <div id="arrive-face"></div>
+      <h2 id="arrive-name"></h2>
+      <p id="arrive-host"></p>
+      <p id="arrive-kind"></p>
+      <p id="arrive-limits"></p>
+      <p id="arrive-twist"></p>
+      <button id="arrive-go" class="red">Play</button>
+      <button id="arrive-back">Back</button>
+    </dialog>
+    <dialog id="notice" aria-labelledby="notice-heading">
+      <h2 id="notice-heading"></h2>
+      <p id="notice-text"></p>
+      <button class="red">OK</button>
+    </dialog>
+  </body>
+</html>

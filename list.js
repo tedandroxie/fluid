@@ -1,22 +1,7 @@
 // Builds the panels on the games page from games.js.
 (() => {
   const BATCH = 60;
-  const PALETTE = [
-    "#34102A",
-    "#111A4A",
-    "#3A1808",
-    "#0D2B2A",
-    "#1F143A",
-    "#2B1C0E",
-    "#0F2438",
-    "#2E121B",
-    "#14291A",
-    "#261830",
-    "#1B2436",
-    "#301A14",
-  ];
 
-  const root = document.documentElement;
   const list = document.getElementById("games");
   const search = document.getElementById("search");
   const count = document.getElementById("count");
@@ -31,16 +16,6 @@
     if (search) search.parentElement.hidden = true;
     if (more) more.hidden = true;
     return;
-  }
-
-  function liquidFor(game) {
-    if (game.liquid) return game.liquid;
-    let hash = 0;
-    const text = game.title || "";
-    for (let i = 0; i < text.length; i++) {
-      hash = (hash * 31 + text.charCodeAt(i)) >>> 0;
-    }
-    return PALETTE[hash % PALETTE.length];
   }
 
   function safeDecode(value) {
@@ -70,23 +45,39 @@
     }
   }
 
-  function createItem(game) {
+  function createItem(game, pos) {
     const row = document.createElement(game.href ? "a" : "div");
     row.className = "game";
-    if (game.href) row.href = game.href;
-    row.dataset.liquid = liquidFor(game);
+    if (game.href) {
+      row.href = `play.html?game=${encodeURIComponent(game.href)}&title=${encodeURIComponent(game.title)}`;
+    }
+
+    if (game.image) {
+      const thumb = document.createElement("img");
+      thumb.className = "game-thumb";
+      thumb.src = game.image;
+      thumb.alt = "";
+      thumb.decoding = "async";
+      thumb.loading = pos < 12 ? "eager" : "lazy";
+      row.append(thumb);
+    }
+
+    const meta = document.createElement("span");
+    meta.className = "game-meta";
 
     const title = document.createElement("span");
     title.className = "game-title";
     title.textContent = game.title;
-    row.append(title);
+    meta.append(title);
 
     if (game.about) {
       const about = document.createElement("span");
       about.className = "game-about";
       about.textContent = game.about;
-      row.append(about);
+      meta.append(about);
     }
+
+    row.append(meta);
 
     const item = document.createElement("li");
     item.append(row);
@@ -101,7 +92,7 @@
     const end = Math.min(rendered + BATCH, filtered.length);
     const fragment = document.createDocumentFragment();
     for (let i = rendered; i < end; i++) {
-      fragment.append(createItem(filtered[i].game));
+      fragment.append(createItem(filtered[i].game, i));
     }
     list.append(fragment);
     rendered = end;
@@ -115,7 +106,6 @@
       emptyNotice.remove();
       emptyNotice = null;
     }
-    root.style.removeProperty("--liquid");
     updateCount();
 
     if (!filtered.length) {
@@ -129,28 +119,6 @@
 
     renderMore();
   }
-
-  // Event delegation keeps listeners O(1) across thousands of games.
-  const applyTint = (event) => {
-    const panel = event.target.closest(".game");
-    if (!panel || !list.contains(panel)) return;
-    if (event.relatedTarget && panel.contains(event.relatedTarget)) return;
-    if (panel.dataset.liquid) {
-      root.style.setProperty("--liquid", panel.dataset.liquid);
-    }
-  };
-
-  const clearTint = (event) => {
-    const panel = event.target.closest(".game");
-    if (!panel || !list.contains(panel)) return;
-    if (event.relatedTarget && panel.contains(event.relatedTarget)) return;
-    root.style.removeProperty("--liquid");
-  };
-
-  list.addEventListener("pointerover", applyTint);
-  list.addEventListener("pointerout", clearTint);
-  list.addEventListener("focusin", applyTint);
-  list.addEventListener("focusout", clearTint);
 
   if (more) {
     more.addEventListener("click", renderMore);

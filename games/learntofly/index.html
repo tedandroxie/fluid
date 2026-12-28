@@ -1,0 +1,29 @@
+<!doctype html>
+<html>
+  <head>
+    
+    <script src="/assets/js/cdn-compat.js"></script>
+    <base href="https://cdn.jsdelivr.net/gh/55gms/assets@e6dafba78d77deea9bf03d88e4d94efec394ef58/misc/learntofly/" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Learn to Fly</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        background: #000;
+        overflow: hidden;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="flint" style="position: fixed; inset: 0"></div>
+    <script type="module">
+      import { mount } from "https://cdn.jsdelivr.net/gh/55gms/assets@0c28712f618bcfb94d72c4a41a3c53377a786df6/lib/flint/1.0.4/flint.js";
+      mount(document.getElementById("flint"), {
+        swf: "learntofly.swf",
+        gameId: "learntofly",
+      });
+    </script>
+  </body>
+</html>

@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en-us">
+
+<head>
+  
+
+    <meta charset="utf-8">
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+    <title>Adventure Capitalist</title>
+    <style>
+        /* Unity's cursor code edits document.styleSheets[0], which must be
+           same-origin, so this sheet comes before the template's. */
+        /* The template pins the canvas at 1024x640. Scale it to the largest
+           8:5 box that fits the frame so it also follows fullscreen. */
+        html,
+        body {
+            width: 100%;
+            height: 100%;
+            background: #000;
+        }
+
+        body {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        canvas#canvas {
+            width: min(100vw, 160vh);
+            height: min(100vh, 62.5vw);
+            margin: 0;
+        }
+    </style>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/55gms/assets@4bcefd9ea69f3b41c0225747f3ef5394ef5439b4/misc/adventure-capitalist/TemplateData/style.css">
+    <script src="https://cdn.jsdelivr.net/gh/55gms/assets@4bcefd9ea69f3b41c0225747f3ef5394ef5439b4/misc/adventure-capitalist/TemplateData/UnityProgress.js"></script>
+    <script src="/assets/js/loader-ui.js?v=5ihzga0k8a"></script>
+    <script src="/assets/js/game-loader.js?v=5ihzga0k8a" data-title="Adventure Capitalist"></script>
+    <script>
+      GameLoader.unity([
+        ["Release/webgl.html.mem", 2801656],
+      ]);
+      // The data file and the script are in parts, as jsDelivr refuses files over 20 MB.
+      GameLoader.expect(94384055 + 32338867 + 2801656);
+    </script>
+    <script src="/assets/js/game-parts.js?v=6"></script>
+    <base href="https://cdn.jsdelivr.net/gh/55gms/assets@4bcefd9ea69f3b41c0225747f3ef5394ef5439b4/misc/adventure-capitalist/">
+    <script>
+      GameParts.serve({
+        "Release/webgl.data": [1, 2, 3, 4, 5].map((i) => `Release/webgl.data.part${i}`),
+      });
+    </script>
+</head>
+
+<body class="template">
+    <canvas class="emscripten" id="canvas" oncontextmenu="event.preventDefault()" width="1024" height="640"></canvas>
+    <div id="loadingBox">
+        <div id="bgBar"></div>
+        <div id="progressBar"></div>
+        <p id="loadingInfo">Loading...</p>
+    </div>
+    <script type='text/javascript'>
+        // connect to canvas
+        var Module = {
+            TOTAL_MEMORY: 201326592,
+            filePackagePrefixURL: new URL("Release/", document.baseURI).href,
+            memoryInitializerPrefixURL: new URL("Release/", document.baseURI).href,
+            preRun: [],
+            postRun: [],
+            print: (function () {
+                return function (text) {
+                    console.log(text);
+                };
+            })(),
+            printErr: function (text) {
+                console.error(text);
+            },
+            canvas: document.getElementById('canvas'),
+            progress: null,
+            setStatus: function (text) {
+                if (this.progress == null) {
+                    if (typeof UnityProgress != 'function')
+                        return;
+                    this.progress = new UnityProgress(canvas);
+                }
+                if (!Module.setStatus.last) Module.setStatus.last = {
+                    time: Date.now(),
+                    text: ''
+                };
+                if (text === Module.setStatus.text) return;
+                this.progress.SetMessage(text);
+                var m = text.match(/([^(]+)\((\d+(\.\d+)?)\/(\d+)\)/);
+                if (m)
+                    this.progress.SetProgress(parseInt(m[2]) / parseInt(m[4]));
+                if (text === "")
+                    this.progress.Clear()
+            },
+            totalDependencies: 0,
+            monitorRunDependencies: function (left) {
+                this.totalDependencies = Math.max(this.totalDependencies, left);
+                Module.setStatus(left ? 'Preparing... (' + (this.totalDependencies - left) + '/' + this.totalDependencies + ')' : 'All downloads complete.');
+            }
+        };
+        Module.setStatus('Downloading (0.0/1)');
+    </script>
+    <script src="Release/UnityConfig.js"></script>
+    <script src="Release/fileloader.js"></script>
+    <script>
+        GameLoader.merge(["Release/webgl.js.part1", "Release/webgl.js.part2"], "text/javascript")
+            .then((url) => GameLoader.script(url))
+            .catch(GameLoader.fail);
+    </script>
+</body>
+
+</html>

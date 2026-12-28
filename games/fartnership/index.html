@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+  <head>
+  
+    <meta charset="UTF-8" />
+    <script>
+      // Online rooms ran on the developer's server (64-225-56-42.sslip.io),
+      // a bare-IP host that may go away. Send the game's socket and the
+      // menu's presence call to the 55GMS multiplayer server instead
+      // (github.com/55gms/multiplayer, games/fartnership), which runs the
+      // game's own world. Locally: localStorage["gms-mp-base"] = "ws://localhost:8093/api/mp"
+      (() => {
+        const HOST = /^64-225-56-42\.sslip\.io$/i;
+        let base = `${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/api/mp`;
+        try {
+          base = localStorage.getItem("gms-mp-base") || base;
+        } catch {}
+        base = `${base.replace(/\/+$/, "")}/fartnership`;
+        const httpBase = base.replace(/^ws/, "http");
+        const parse = (url) => {
+          try {
+            const u = new URL(String(url), location.href);
+            return HOST.test(u.hostname) ? u : null;
+          } catch {
+            return null;
+          }
+        };
+
+        const Native = window.WebSocket;
+        function GMSWebSocket(url, protocols) {
+          const u = parse(url);
+          const target = u && /^wss?:$/.test(u.protocol) ? `${base}${u.pathname}${u.search}` : url;
+          return protocols == null ? new Native(target) : new Native(target, protocols);
+        }
+        GMSWebSocket.prototype = Native.prototype;
+        for (const k of ["CONNECTING", "OPEN", "CLOSING", "CLOSED"]) GMSWebSocket[k] = Native[k];
+        window.WebSocket = GMSWebSocket;
+
+        const nativeFetch = window.fetch;
+        window.fetch = function (input, init) {
+          const u = parse(input instanceof Request ? input.url : input);
+          if (u && /^https?:$/.test(u.protocol)) return nativeFetch.call(this, `${httpBase}${u.pathname}${u.search}`, init);
+          return nativeFetch.call(this, input, init);
+        };
+      })();
+    </script>
+    <base href="https://cdn.jsdelivr.net/gh/55gms/assets@52946b8fa18cc45a4d3713a79e6976a7081528a5/misc/fartnership/" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>Fartnership</title>
+    <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+    <style>
+      @font-face {
+        font-family: 'Lilita One';
+        font-style: normal;
+        font-weight: 400;
+        font-display: swap;
+        src: url('./fonts/lilita-one.ttf') format('truetype');
+      }
+      @font-face {
+        font-family: 'Nunito';
+        font-style: normal;
+        font-weight: 600;
+        font-display: swap;
+        src: url('./fonts/nunito-600.ttf') format('truetype');
+      }
+      @font-face {
+        font-family: 'Nunito';
+        font-style: normal;
+        font-weight: 800;
+        font-display: swap;
+        src: url('./fonts/nunito-800.ttf') format('truetype');
+      }
+      @font-face {
+        font-family: 'Nunito';
+        font-style: normal;
+        font-weight: 900;
+        font-display: swap;
+        src: url('./fonts/nunito-900.ttf') format('truetype');
+      }
+    </style>
+    <script type="module" crossorigin src="./assets/index-DSXVTYTO.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-DqXlwTpG.css">
+  </head>
+  <body>
+    <div id="app"></div>
+  </body>
+</html>

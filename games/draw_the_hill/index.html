@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+  
+  <script src="/assets/js/loader-ui.js?v=5ihzga0k8a"></script>
+  <script src="/assets/js/construct-loader.js?v=1" data-title="Draw The Hill" data-bytes="1207783"></script>
+  <meta charset="UTF-8" />
+  <title>Draw the Hill</title>
+  <meta name="viewport"
+    content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no" />
+  <meta name="generator" content="Construct 3" />
+  <link rel="manifest" href="https://cdn.jsdelivr.net/gh/55gms/assets@e6dafba78d77deea9bf03d88e4d94efec394ef58/misc/draw_the_hill/appmanifest.json" />
+  <link rel="apple-touch-icon" sizes="128x128" href="icons/icon-128.png" />
+  <link rel="apple-touch-icon" sizes="256x256" href="icons/icon-256.png" />
+  <link rel="apple-touch-icon" sizes="512x512" href="https://cdn.jsdelivr.net/gh/55gms/assets@e6dafba78d77deea9bf03d88e4d94efec394ef58/misc/draw_the_hill/icons/icon-512.png" />
+  <link rel="icon" type="image/png" href="https://cdn.jsdelivr.net/gh/55gms/assets@e6dafba78d77deea9bf03d88e4d94efec394ef58/misc/draw_the_hill/icons/icon-512.png" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/55gms/assets@e6dafba78d77deea9bf03d88e4d94efec394ef58/misc/draw_the_hill/style.css" />
+  <script>
+    // Construct 3 starts its runtime in a worker only when OffscreenCanvas exists. From a worker the
+    // runtime fetches data.json relative to the worker's blob URL, not the CDN <base>, and fails, so
+    // keep it on the page.
+    delete window.OffscreenCanvas;
+  </script>
+  <base href="https://cdn.jsdelivr.net/gh/55gms/assets@e6dafba78d77deea9bf03d88e4d94efec394ef58/misc/draw_the_hill/">
+
+</head>
+
+<body>
+  <noscript>
+    <div id="notSupportedWrap">
+      <h2 id="notSupportedTitle">This content requires JavaScript</h2>
+      <p class="notSupportedMessage">
+        JavaScript appears to be disabled. Please enable it to view this
+        content.
+      </p>
+    </div>
+  </noscript>
+  <script>
+      document.addEventListener('touchmove', function(e) {
+      e.preventDefault();
+      }, { passive: false });
+
+      document.addEventListener("contextmenu", function (e) {
+      	e.preventDefault();
+      }, false);
+
+      window.addEventListener("keydown", function(e)
+      {
+      	if(["Space", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].indexOf(e.code) > -1)
+      	{
+      		e.preventDefault();
+      	}
+      }, false);
+    </script>
+  <script src="scripts/supportcheck.js"></script>
+  <script src="scripts/offlineclient.js" type="module"></script>
+  <script src="scripts/main.js" type="module"></script>
+</body>
+
+</html>
