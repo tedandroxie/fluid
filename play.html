@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="play">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -10,11 +10,14 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gabarito:wght@400&display=swap">
   <link rel="stylesheet" href="styles.css">
+  <script src="motion.js"></script>
+  <script src="open.js"></script>
 </head>
 <body class="play-page">
+  <div class="stage" aria-hidden="true"><div class="stage-art"></div><span class="stage-dot"></span></div>
   <header class="play-bar">
     <a class="back-link" href="games.html">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <path d="M15 18l-6-6 6-6"/>
       </svg>
       <span>Back</span>
@@ -49,13 +52,16 @@
       if (!entry) {
         frame.hidden = true;
         empty.hidden = false;
+        FluidOpen.ready();
         return;
       }
 
+      FluidOpen.use(entry);
       document.title = `${entry.title} | Fluid`;
       titleEl.textContent = entry.title;
       frame.title = entry.title;
       frame.addEventListener("load", () => {
+        FluidOpen.ready();
         try {
           frame.contentWindow?.focus();
         } catch {}

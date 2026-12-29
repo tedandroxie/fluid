@@ -36,10 +36,13 @@ Type is Gabarito. The wordmark is drawn in code, not set in a font.
 
     index.html      home page: wordmark and the icon into Games
     games.html      the list of games
-    styles.css      styles for both pages
+    play.html       the player: one game in a frame, with the back button
+    styles.css      styles for every page
     fluid.js        liquid surface, wordmark, floating dot
     list.js         builds the panels on the games page
     transition.js   the dive between home and games
+    open.js         a panel growing into its game, and shrinking back
+    motion.js       animation speed and the reduced motion switch
     stars.js        the constellations behind both pages
     games.js        the list of games (the only file to edit when adding one)
     games/<slug>/   one self-contained folder per game

@@ -6,14 +6,9 @@
 (() => {
   const root = document.documentElement;
   const KEY = "fluid-arriving";
-  const SPEED = 1; // 0.5 is half speed
   const R = 14; // radius of a droplet between pages, matched in styles.css
   const isHome = root.classList.contains("home");
-
-  // The full dive plays for everyone. Set this to true to give visitors who have
-  // reduced motion turned on a gentle fade instead.
-  const RESPECT_REDUCED_MOTION = false;
-  const gentle = RESPECT_REDUCED_MOTION && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const { SPEED, gentle } = window.FluidMotion; // set in motion.js
 
   let running = [], frame = 0, layer = null, busy = false;
 

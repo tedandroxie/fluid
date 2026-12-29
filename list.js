@@ -147,5 +147,19 @@
     });
   }
 
+  // Coming back from a game: same search, same panels, same scroll position.
+  const returning = window.FluidOpen?.returning;
+  if (returning?.query && search) {
+    search.value = returning.query;
+    const query = returning.query.trim().toLowerCase();
+    if (query) filtered = index.filter((entry) => entry.haystack.includes(query));
+  }
   resetList();
+  if (returning) {
+    if (filtered[returning.pos]?.game.href !== returning.href) {
+      returning.pos = filtered.findIndex((entry) => entry.game.href === returning.href);
+    }
+    while (rendered <= returning.pos && rendered < filtered.length) renderMore();
+    if (returning.scrollY != null) scrollTo(0, returning.scrollY);
+  }
 })();
