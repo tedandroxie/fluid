@@ -179,6 +179,9 @@
     }
   }
 
+  const markScroll = () => root.classList.toggle("scrolled", scrollY > 8);
+  addEventListener("scroll", markScroll, { passive: true });
+
   if (search) {
     let timer = 0;
     search.addEventListener("input", () => {
@@ -220,4 +223,5 @@
     while (rendered <= returning.pos && rendered < filtered.length) renderMore();
     if (returning.scrollY != null) scrollTo(0, returning.scrollY);
   }
+  markScroll();
 })();

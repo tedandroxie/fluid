@@ -13,7 +13,8 @@ merges them back into the dot, which pops up through the surface.
 
 On the games page the square pictures stay dim and quiet until one is pointed at.
 It comes up to full colour and the page takes a very dark tint from it. Search sits
-in a slim bar that stays at the top, and typing anywhere starts a search.
+in a slim bar that stays at the top, and typing anywhere starts a search. Beams of
+moonlight fall through the water behind it all, faint behind the games.
 
 Behind it is a slowly drifting night sky with real constellations (the Big Dipper,
 Cassiopeia, Orion and Cygnus), faintly reflected in the liquid. Stars near
@@ -50,6 +51,7 @@ Type is Gabarito. The wordmark is drawn in code, not set in a font.
     open.js         a panel growing into its game, and shrinking back
     motion.js       animation speed and the reduced motion switch
     moon.js         the moon and the simulated water surface
+    depths.js       moonlight through the water on the games page
     stars.js        the constellations behind both pages
     games.js        the list of games (the only file to edit when adding one)
     games/<slug>/   one self-contained folder per game

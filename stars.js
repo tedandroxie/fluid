@@ -37,6 +37,7 @@
   function create(canvas, layout, options = {}) {
     const ctx = canvas.getContext("2d");
     const allowMeteors = !!options.meteors;
+    const waver = options.waver || 0; // px, for stars seen through water
     let W = 0, H = 0, dpr = 1, time = 0;
     let stars = [], lines = [];
     let mouse = { x: 0, y: 0 }, inside = false, strength = 0;
@@ -177,6 +178,10 @@
           x += Math.sin(time * 0.22 + s.figure * 2) * 18 + Math.sin(time * 0.6 + s.phase) * 4;
           y += (Math.sin(time * 0.17 + s.figure) - Math.sin(s.figure)) * 12 + Math.cos(time * 0.5 + s.phase) * 4;
         }
+        if (waver) {
+          x += (Math.sin(y * 0.021 + time * 1.1) + Math.sin(y * 0.047 - time * 0.7) * 0.5) * waver;
+          y += Math.sin(x * 0.026 + time * 0.8) * waver * 0.6;
+        }
         const dx = mouse.x - x, dy = mouse.y - y, d = Math.hypot(dx, dy) || 1;
         const lean = inside && d < REACH ? Math.min(d * 0.5, (1 - d / REACH) * PULL * 2) : 0;
         const toX = (dx / d) * lean - s.leanX, toY = (dy / d) * lean - s.leanY;
@@ -223,7 +228,7 @@
       ["cygnus", middle, 0.6, size],
       ["orion", right, 0.36, size],
     ];
-  });
+  }, { waver: 2.5 });
 
   // With reduced motion on, nothing drifts: the loop runs only while stars
   // are answering the mouse.

@@ -58,6 +58,7 @@ body {
 }
 
 /* Games page */
+.depths,
 .sky {
   position: fixed;
   inset: 0;
@@ -77,10 +78,25 @@ body {
   align-items: center;
   gap: 1.5rem;
   padding: 1rem clamp(1.25rem, 4vw, 3.5rem);
-  background: var(--liquid);
 }
 
-body:has(.bar), .bar { transition: background-color 0.5s; }
+/* Clear at the top of the page, so the light falls through it. Once games start
+   sliding underneath, it fills in with a soft lower edge. */
+.bar::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0 0 -1.25rem;
+  background: var(--liquid);
+  mask-image: linear-gradient(#000 70%, transparent);
+  opacity: 0;
+  pointer-events: none;
+  transition: background-color 0.5s, opacity 0.3s;
+}
+
+.scrolled .bar::before { opacity: 1; }
+
+body:has(.bar) { transition: background-color 0.5s; }
 
 .home-link { display: block; width: fit-content; color: var(--text); }
 .home-link svg { display: block; width: auto; height: 1.75rem; }
