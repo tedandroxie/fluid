@@ -13,9 +13,12 @@
   <link rel="stylesheet" href="styles.css">
   <script src="motion.js"></script>
   <script src="transition.js"></script>
+  <script src="depths.js"></script>
   <script src="open.js"></script>
 </head>
 <body>
+  <canvas class="depths" id="depths" aria-hidden="true"></canvas>
+  <script>FluidDepths.start();</script>
   <div class="veil" aria-hidden="true"></div>
   <div class="stage" aria-hidden="true"><div class="stage-art"></div></div>
   <!-- Makes droplets cling together as they split and merge -->
@@ -25,7 +28,6 @@
       <feColorMatrix values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 22 -9"/>
     </filter>
   </svg>
-  <canvas class="depths" data-scene id="depths" aria-hidden="true"></canvas>
   <canvas class="sky" data-scene id="sky" aria-hidden="true"></canvas>
   <header class="bar">
     <a class="home-link" data-corner href="index.html" aria-label="Fluid home">
@@ -45,7 +47,6 @@
     <noscript><p class="notice">Turn on JavaScript to see and play the games.</p></noscript>
   </main>
 
-  <script src="depths.js"></script>
   <script src="stars.js"></script>
   <script src="games.js"></script>
   <script src="list.js"></script>

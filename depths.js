@@ -1,10 +1,15 @@
-// Moonlight falling through the water on the games page. Beams fan out from where
-// the moon hangs over the home page, sway, and fade with depth. They stay faint
-// behind the games, take on the page's tint, and stir when the mouse moves.
+// Moonlight falling through the water. Beams fan out from where the moon hangs
+// over the home page, sway, and fade with depth. They appear as the dot dives,
+// carry on into the games page, and stay faint behind the games. There they take
+// on the page's tint, and stir when the mouse moves.
+// Loaded in <head>, and started right after its canvas, so that one page picks up
+// the light exactly where the other left it.
 (() => {
-  const canvas = document.getElementById("depths");
-  const gl = canvas?.getContext("webgl2", { antialias: false, depth: false });
-  if (!gl) return; // the plain dark page is still there underneath
+  const root = document.documentElement;
+  const isHome = root.classList.contains("home");
+  const KEY = "fluid-light"; // hands the time over, so the beams don't jump
+
+  let canvas = null, gl = null;
 
   const VERTEX = `#version 300 es
     void main() { gl_Position = vec4(vec2(gl_VertexID & 1, gl_VertexID >> 1) * 4.0 - 1.0, 0.0, 1.0); }`;
@@ -18,6 +23,8 @@
     uniform float stir;    // how much the mouse has disturbed the water, 0 to 1
     uniform float depth;   // how far down the page is scrolled, in screens
     uniform float column;  // half the width of the games
+    uniform float show;    // overall strength
+    uniform float hold;    // 1 to hold back behind the games, 0 for open water
     uniform vec3 tint;
     out vec4 color;
 
@@ -67,7 +74,9 @@
       // Hold back behind the games, so names and pictures stay clear.
       float beside = smoothstep(column - 60.0, column + 130.0, abs(at.x - size.x * 0.5));
       float above = 1.0 - smoothstep(0.0, 0.16, down);
-      light *= mix(0.42, 1.0, max(beside, above * 0.8));
+      // In open water, on the way down or up, it can shine.
+      light *= mix(2.2, mix(0.42, 1.0, max(beside, above * 0.8)), hold);
+      light *= show * smoothstep(-0.012, 0.0, down); // nothing above the waterline
 
       // Silver, leaning towards the colour of the game being pointed at.
       float strongest = max(tint.r, max(tint.g, tint.b)) + 0.001;
@@ -97,21 +106,29 @@
     }
     gl.useProgram(program);
     at = {};
-    for (const name of ["size", "ratio", "time", "mouse", "stir", "depth", "column", "tint"]) {
+    for (const name of ["size", "ratio", "time", "mouse", "stir", "depth", "column", "show", "hold", "tint"]) {
       at[name] = gl.getUniformLocation(program, name);
     }
   }
 
   const still = matchMedia("(prefers-reduced-motion: reduce)");
-  const page = getComputedStyle(document.body);
-  const shelf = document.querySelector(".shelf");
+  let page = null;
   let W = 0, H = 0, column = 0;
   let ratio = 1;
   let time = 40, stir = 0, push = 0, sink = 0, late = 0;
+  let show = 1; // overall strength
+  let hold = 1, holdTo = 1; // how far the light is held back behind the games
+  let leaving = false, moving = 0; // until when to keep moving, whatever the settings
   let mouse = { x: -999, y: -999 }, last = null;
   let frame = 0, before = 0;
 
-  const scrolled = () => Math.min(1.1, (scrollY / (H || 1)) * 0.22);
+  const scrolled = () => (leaving ? 0 : Math.min(1.1, (scrollY / (H || 1)) * 0.22));
+
+  function measure() {
+    W = innerWidth; // scrollbar included, so both pages line up
+    H = innerHeight;
+    column = (document.querySelector(".shelf")?.clientWidth || 0) / 2;
+  }
 
   function draw() {
     if (!at || !W || !H) return;
@@ -128,27 +145,40 @@
     gl.uniform1f(at.stir, stir);
     gl.uniform1f(at.depth, sink);
     gl.uniform1f(at.column, column);
+    gl.uniform1f(at.show, show);
+    gl.uniform1f(at.hold, hold);
     // Read from the page as it fades between tints, so the light fades with it.
     const [r, g, b] = page.backgroundColor.match(/[\d.]+/g).map(Number);
     gl.uniform3f(at.tint, r / 255, g / 255, b / 255);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
 
-  // With reduced motion on, the light moves only while it is being stirred.
-  function tick(now) {
+  // Moves time on, and does less work if frames keep arriving late.
+  function pass(now) {
     const wait = now - before, dt = Math.min(0.05, Math.max(0, wait) / 1000);
     before = now;
     if (wait < 100) late = wait > 24 ? late + 1 : Math.max(0, late - 1);
-    if (late > 40 && ratio > 0.25) { // a slow computer: do less work
+    if (late > 40 && ratio > 0.4) {
       ratio *= 0.75;
       late = 0;
     }
+    return dt;
+  }
+
+  /* ---------- Games page: runs by itself ---------- */
+
+  // With reduced motion on, the light moves only while it is being stirred, or
+  // while the page is arriving or leaving.
+  function tick(now) {
+    const dt = pass(now), carried = now < moving;
     push *= Math.exp(-dt * 1.8);
     stir += (push - stir) * (1 - Math.exp(-dt * 5));
     sink += (scrolled() - sink) * (1 - Math.exp(-dt * 6));
-    time += dt * (still.matches ? Math.min(1, stir * 3) : 1);
+    hold += (holdTo - hold) * (1 - Math.exp(-dt * (holdTo ? 2.5 : 5)));
+    time += dt * (still.matches && !carried ? Math.min(1, stir * 3) : 1);
     draw();
-    const busy = push > 0.01 || stir > 0.01 || Math.abs(scrolled() - sink) > 0.001;
+    const busy = carried || push > 0.01 || stir > 0.01 ||
+      Math.abs(scrolled() - sink) > 0.001 || Math.abs(holdTo - hold) > 0.002;
     frame = !still.matches || busy ? requestAnimationFrame(tick) : 0;
   }
   function wake() {
@@ -157,25 +187,72 @@
     frame = requestAnimationFrame(tick);
   }
 
-  addEventListener("pointermove", (e) => {
-    if (last) push = Math.min(1, push + Math.hypot(e.clientX - last.x, e.clientY - last.y) / 700);
-    last = mouse = { x: e.clientX, y: e.clientY };
+  function runAlone() {
+    addEventListener("pointermove", (e) => {
+      if (last) push = Math.min(1, push + Math.hypot(e.clientX - last.x, e.clientY - last.y) / 700);
+      last = mouse = { x: e.clientX, y: e.clientY };
+      wake();
+    });
+    addEventListener("scroll", wake, { passive: true });
+    // Pointing at a game with the keyboard changes the tint too.
+    addEventListener("focusin", () => { push = Math.max(push, 0.25); wake(); });
+    new ResizeObserver(() => {
+      measure();
+      if (!frame) sink = scrolled();
+      draw();
+    }).observe(canvas);
+    // The games may not have been there to measure yet.
+    addEventListener("DOMContentLoaded", () => { measure(); draw(); });
+    still.addEventListener("change", wake);
     wake();
-  });
-  addEventListener("scroll", wake, { passive: true });
-  // Pointing at a game with the keyboard changes the tint too.
-  addEventListener("focusin", () => { push = Math.max(push, 0.25); wake(); });
+  }
 
-  new ResizeObserver(() => {
-    W = canvas.clientWidth;
-    H = canvas.clientHeight;
-    column = shelf.clientWidth / 2;
-    if (!frame) sink = scrolled();
-    draw();
-  }).observe(canvas);
-  canvas.addEventListener("webglcontextlost", (e) => { e.preventDefault(); at = null; });
-  canvas.addEventListener("webglcontextrestored", () => { build(); draw(); });
-  still.addEventListener("change", wake);
-  build();
-  wake();
+  /* ---------- Used by the pages and transition.js ---------- */
+
+  window.FluidDepths = {
+    start() {
+      canvas = document.getElementById("depths");
+      page = getComputedStyle(document.body);
+      gl = canvas.getContext("webgl2", { antialias: false, depth: false });
+      if (!gl) return; // the plain dark water is still there underneath
+      canvas.addEventListener("webglcontextlost", (e) => { e.preventDefault(); at = null; });
+      canvas.addEventListener("webglcontextrestored", () => { build(); draw(); });
+      build();
+      measure();
+      const arriving = root.classList.contains("arriving");
+      if (arriving) {
+        try { time = Number(sessionStorage.getItem(KEY)) || time; } catch {}
+      }
+      addEventListener("pagehide", () => { try { sessionStorage.setItem(KEY, time); } catch {} });
+      if (isHome) {
+        if (arriving) FluidDepths.dive(-1, 1);
+      } else {
+        if (arriving) hold = holdTo = 0;
+        draw();
+        runAlone();
+      }
+    },
+
+    // One frame of the dive. surface is where the waterline is, in screens from
+    // the top. The beams hang from it, and once it has gone they stay with you.
+    dive(surface, strength) {
+      if (!at) return;
+      measure();
+      time += pass(performance.now());
+      const s = 0.1;
+      sink = -s * Math.log(1 + Math.exp(surface / s));
+      show = strength;
+      hold = 0;
+      draw();
+    },
+
+    // The games have arrived, or are about to go.
+    settle(present) {
+      if (!at) return;
+      leaving = !present;
+      holdTo = present ? 1 : 0;
+      moving = performance.now() + 2500;
+      wake();
+    },
+  };
 })();

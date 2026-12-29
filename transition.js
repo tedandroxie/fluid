@@ -75,6 +75,9 @@
     if (isHome) {
       document.getElementById("hero").style.transform = "";
       FluidDot.put();
+    } else {
+      FluidDepths.settle(true);
+      dispatchEvent(new Event("scroll")); // puts the top bar back if need be
     }
   }
 
@@ -156,6 +159,10 @@
         b.el.style.transform = `translate(${b.x}px, ${b.y - camera - sunk * 70}px) scale(${b.r / R})`;
       }
 
+      // Moonlight, from the moment the dot is under
+      const lit = Math.min(1, sunk / 0.3);
+      FluidDepths.dive((dot.water - camera) / H, lit * lit * (3 - 2 * lit));
+
       const under = y > dot.water;
       if (under !== wasUnder) FluidDot.splash(under ? 6 : -4, true);
       wasUnder = under;
@@ -199,6 +206,7 @@
   }
 
   function split() {
+    FluidDepths.settle(true);
     const allPanels = all(".game");
     const panels = visiblePanels();
     const animated = new Set(panels);
@@ -228,6 +236,8 @@
   }
 
   function merge() {
+    FluidDepths.settle(false);
+    root.classList.remove("scrolled"); // clear the top bar, so the light isn't cut off
     const allPanels = all(".game");
     const panels = visiblePanels();
     const animated = new Set(panels);

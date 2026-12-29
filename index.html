@@ -13,8 +13,11 @@
   <link rel="stylesheet" href="styles.css">
   <script src="motion.js"></script>
   <script src="transition.js"></script>
+  <script src="depths.js"></script>
 </head>
 <body>
+  <canvas class="depths" id="depths" aria-hidden="true"></canvas>
+  <script>FluidDepths.start();</script>
   <nav>
     <a class="games-icon" data-corner href="games.html" aria-label="Games" title="Games">
       <svg viewBox="0 0 32 26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">

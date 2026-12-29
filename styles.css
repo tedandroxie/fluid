@@ -255,6 +255,13 @@ body:has(.bar) { transition: background-color 0.5s; }
 .arriving [data-scene], .arriving [data-corner] { opacity: 0; }
 .diving { overflow: hidden; }
 
+.depths { width: 100vw; }
+
+/* On the home page the light only shows during the dive, over the sinking sea */
+.home .depths { display: none; z-index: 1; }
+.home.arriving .depths,
+.home.diving .depths { display: block; }
+
 .droplets {
   position: fixed;
   inset: 0;
