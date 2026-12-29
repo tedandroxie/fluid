@@ -14,6 +14,7 @@
        ["cassiopeia", 0.46, 0.06, Math.min(W * 0.13, H * 0.24)],
        ["orion", 0.78, 0.07, Math.min(W * 0.16, H * 0.33)]]
     : [["bigDipper", 0.1, 0.08, Math.min(W * 0.62, H * 0.36)]], { meteors: true });
+  const moon = FluidMoon.create();
   const still = matchMedia("(prefers-reduced-motion: reduce)");
   const styles = getComputedStyle(root);
 
@@ -32,7 +33,7 @@
   const GRAVITY = 1800;
 
   let W = 0, H = 0, dpr = 1, scale = 1, originX = 0, waterY = 0;
-  let height = new Float32Array(0), speed = new Float32Array(0);
+  let height = new Float32Array(0), speed = new Float32Array(0), line = new Float32Array(0);
   let drops = [], bubbles = [];
   let time = 0, agitation = 0, nextRain = 3.5;
   const dot = { x: 0, y: 0, vx: 0, vy: 0, r: 0, home: 0, min: 0, max: 0, wet: false, away: false };
@@ -50,6 +51,7 @@
     waterY = H * 0.48;
 
     sky.resize(W, H, dpr);
+    moon.resize(W, H, dpr);
 
     dot.r = MARK.dotR * scale;
     dot.home = originX + MARK.dotX * scale;
@@ -60,6 +62,7 @@
       const n = Math.ceil(W / GAP) + 2;
       height = new Float32Array(n);
       speed = new Float32Array(n);
+      line = new Float32Array(n);
       dot.x = dot.home;
       dot.vx = dot.vy = 0;
       // On first load the dot falls in from above the page.
@@ -185,7 +188,7 @@
       const swell = still.matches ? 0 : 0.5 + 0.5 * Math.sin(x * 0.017 + time * 1.15);
       const focus = Math.max(0, curv * 0.35 + swell * 0.25);
       if (focus < 0.08) continue;
-      const alpha = Math.min(0.055, 0.012 + focus * 0.032);
+      const alpha = Math.min(0.055, (focus - 0.08) * 0.05); // from nothing, so no edges show
       const depth = 35 + Math.min(45, focus * 65);
       ctx.save();
       ctx.globalAlpha = alpha;
@@ -209,6 +212,7 @@
     ctx.fillRect(0, 0, W, H);
     sky.draw();
     ctx.drawImage(skyCanvas, 0, 0, W, H);
+    moon.drawMoon(ctx);
     drawMark(ctx, text);
     for (const d of drops) {
       if (d.rain) {
@@ -244,6 +248,10 @@
     ctx.fillStyle = liquid;
     ctx.fill();
     ctx.clip();
+
+    for (let i = 0; i < line.length; i++) line[i] = surface(i * GAP) - waterY;
+    moon.drawLight(ctx, { water: waterY, time, chop: Math.min(1.5, agitation * 5), gap: GAP, line,
+      quiet: moon.x < originX + MARK.right * scale + 40 ? -MARK.water * scale : 0 });
 
     underCtx.clearRect(0, 0, under.width, under.height);
     // The sky's reflection, flipped at the waterline
