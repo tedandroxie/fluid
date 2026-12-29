@@ -33,14 +33,12 @@
         <circle cx="246" cy="-118" r="12" fill="currentColor" stroke="none"/>
       </svg>
     </a>
+    <input class="search" id="search" data-corner type="search" placeholder="Search games" autocomplete="off" spellcheck="false" aria-label="Search games">
+    <span class="count" id="count" data-corner aria-live="polite"></span>
   </header>
 
   <main class="shelf" data-scene>
     <h1 class="visually-hidden">Games</h1>
-    <div class="shelf-bar">
-      <input class="search" id="search" type="search" placeholder="Search games" autocomplete="off" spellcheck="false" aria-label="Search games">
-      <span class="count" id="count" aria-live="polite"></span>
-    </div>
     <ul class="games" id="games"></ul>
     <button class="more" id="more" type="button" hidden>Show more</button>
     <noscript><p class="notice">Turn on JavaScript to see and play the games.</p></noscript>

@@ -67,8 +67,7 @@
       running = [];
       root.classList.remove("landing", "opening");
       document.body.style.paddingRight = "";
-      stage().querySelector(".game-meta")?.remove();
-      document.querySelectorAll(".game").forEach((panel) => { panel.style.visibility = ""; });
+      document.querySelectorAll(".game-art").forEach((frame) => { frame.style.visibility = ""; });
     }
 
     // Moves the stage between a panel's place in the list and the full screen.
@@ -77,18 +76,18 @@
       const el = stage(), art = el.querySelector(".stage-art");
       const duration = opening ? GROW : SHRINK;
       const easing = "cubic-bezier(0.65, 0, 0.1, 1)";
-      const home = panel ? placed(panel.getBoundingClientRect(), getComputedStyle(panel).borderRadius) : null;
+      const frame = panel?.querySelector(".game-art");
+      const home = frame ? placed(frame.getBoundingClientRect(), getComputedStyle(frame).borderRadius) : null;
       if (gentle || !home) {
         run(art, [{ opacity: DIM }, { opacity: DIM }], { duration: 1 });
         return run(el, order([{ opacity: 0 }, { opacity: 1 }]), { duration: 300 });
       }
-      const words = panel.querySelector(".game-meta")?.cloneNode(true);
-      if (words) {
-        el.append(words);
-        run(words, order([{ opacity: 1 }, { opacity: 0 }]), { duration: 180, delay: opening ? 0 : duration - 180 });
-      }
-      panel.style.visibility = "hidden";
-      run(art, order([{ opacity: 1 }, { opacity: DIM }]), { duration, easing });
+      // Start from, or end on, however bright the picture is in the list.
+      const picture = frame.querySelector(".game-thumb");
+      const quiet = picture ? getComputedStyle(picture).filter : "none";
+      const full = "saturate(1) brightness(1)";
+      frame.style.visibility = "hidden";
+      run(art, order([{ opacity: 1, filter: quiet === "none" ? full : quiet }, { opacity: DIM, filter: full }]), { duration, easing });
       return run(el, order([home, whole()]), { duration, easing });
     }
 

@@ -175,8 +175,11 @@
 
   // Where a panel sits, and its two shapes: a droplet, then the full panel.
   function shapes(panel) {
-    const box = panel.getBoundingClientRect(), style = getComputedStyle(panel);
+    const art = panel.querySelector(".game-art");
+    const box = art.getBoundingClientRect(), style = getComputedStyle(art);
     return {
+      art,
+      inner: [...art.children, panel.querySelector(".game-title")], // picture and name
       middle: { x: box.left + box.width / 2, y: box.top + box.height / 2, r: R },
       small: {
         clipPath: `inset(${box.height / 2 - R}px ${box.width / 2 - R}px round ${R}px)`,
@@ -192,14 +195,14 @@
       const b = el.getBoundingClientRect();
       return b.bottom > 0 && b.top < innerHeight;
     });
-    return (visible.length ? visible : panels.slice(0, 12)).slice(0, 16);
+    return (visible.length ? visible : panels.slice(0, 12)).slice(0, 40);
   }
 
   function split() {
     const allPanels = all(".game");
     const panels = visiblePanels();
     const animated = new Set(panels);
-    fade("[data-scene]:not(.shelf), [data-corner], .shelf-bar, .more", 0, 1, { duration: 700, delay: 250 });
+    fade("[data-scene]:not(.shelf), [data-corner], .more", 0, 1, { duration: 700, delay: 250 });
     if (!panels.length) {
       fade(".shelf", 0, 1, { duration: 500 });
       return run(droplet(), [at(centre()), at({ ...centre(), r: 0 })], { duration: 400 });
@@ -209,15 +212,15 @@
     }
     const step = Math.min(STAGGER, Math.floor(420 / Math.max(1, panels.length)));
     return Promise.all(panels.map(async (panel, i) => {
-      const { middle, small, full } = shapes(panel);
+      const { art, inner, middle, small, full } = shapes(panel);
       const drop = droplet();
       panel.style.visibility = "hidden";
       await run(drop, [at(centre()), at(middle)], {
         duration: TRAVEL, delay: 120 + i * step, easing: "cubic-bezier(0.6, 0, 0.2, 1)",
       });
-      const text = [...panel.children].map((el) =>
+      const text = inner.map((el) =>
         run(el, [{ opacity: 0 }, { opacity: 1 }], { duration: 300, delay: OPEN * 0.6 }));
-      const open = run(panel, [small, full], { duration: OPEN, easing: "cubic-bezier(0.3, 0, 0.1, 1)" });
+      const open = run(art, [small, full], { duration: OPEN, easing: "cubic-bezier(0.3, 0, 0.1, 1)" });
       panel.style.visibility = "";
       drop.remove();
       await Promise.all([open, ...text]);
@@ -228,7 +231,7 @@
     const allPanels = all(".game");
     const panels = visiblePanels();
     const animated = new Set(panels);
-    fade("[data-scene]:not(.shelf), [data-corner], .shelf-bar, .more", 1, 0, { duration: 500 });
+    fade("[data-scene]:not(.shelf), [data-corner], .more", 1, 0, { duration: 500 });
     if (!panels.length) {
       fade(".shelf", 1, 0, { duration: 300 });
       return run(droplet(), [at({ ...centre(), r: 0 }), at(centre())], { duration: 400 });
@@ -238,9 +241,9 @@
     }
     const step = Math.min(STAGGER * 0.6, Math.floor(260 / Math.max(1, panels.length)));
     return Promise.all(panels.map(async (panel, i) => {
-      const { middle, small, full } = shapes(panel);
-      for (const el of panel.children) run(el, [{ opacity: 1 }, { opacity: 0 }], { duration: 140 });
-      await run(panel, [full, small], {
+      const { art, inner, middle, small, full } = shapes(panel);
+      for (const el of inner) run(el, [{ opacity: 1 }, { opacity: 0 }], { duration: 140 });
+      await run(art, [full, small], {
         duration: OPEN * 0.7, delay: i * step, easing: "cubic-bezier(0.6, 0, 0.3, 1)",
       });
       const drop = droplet();

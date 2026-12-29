@@ -211,11 +211,19 @@
   const canvas = document.getElementById("sky");
   if (!canvas) return;
 
-  const sky = create(canvas, (W, H) => W > 800
-    ? [["cygnus", 0.07, 0.68, Math.min(W * 0.16, H * 0.25)],
-       ["cassiopeia", 0.43, 0.78, Math.min(W * 0.14, H * 0.22)],
-       ["orion", 0.8, 0.67, Math.min(W * 0.16, H * 0.27)]]
-    : [["orion", 0.58, 0.835, Math.min(W * 0.32, H * 0.14)]]);
+  // The figures sit in the margins beside the panels, clear of the names. On
+  // screens with no margin to spare there are only loose stars.
+  const sky = create(canvas, (W, H) => {
+    const margin = (W - 1024) / 2;
+    if (margin < 130) return [];
+    const size = Math.min(margin * 0.56, 300), middle = (margin - size) / 2 / W;
+    const right = 1 - margin / W + middle;
+    return [
+      ["cassiopeia", middle, 0.24, size],
+      ["cygnus", middle, 0.6, size],
+      ["orion", right, 0.36, size],
+    ];
+  });
 
   // With reduced motion on, nothing drifts: the loop runs only while stars
   // are answering the mouse.

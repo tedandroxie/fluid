@@ -13,7 +13,7 @@
     notice.className = "notice";
     notice.textContent = "No games yet. The first one is on its way.";
     list.replaceWith(notice);
-    if (search) search.parentElement.hidden = true;
+    if (search) search.hidden = true;
     if (more) more.hidden = true;
     return;
   }
@@ -45,9 +45,62 @@
     }
   }
 
+  /* ---------- Page tint: a very dark shade of the game being pointed at ---------- */
+
+  const root = document.documentElement;
+  const sample = document.createElement("canvas");
+  sample.width = sample.height = 12;
+  const sampleCtx = sample.getContext("2d", { willReadFrequently: true });
+
+  function darkShade(image) {
+    sampleCtx.clearRect(0, 0, 12, 12);
+    sampleCtx.drawImage(image, 0, 0, 12, 12);
+    const px = sampleCtx.getImageData(0, 0, 12, 12).data;
+    // Find the strongest colour rather than the average, which turns to mud.
+    const votes = new Float32Array(24), east = new Float32Array(24), north = new Float32Array(24);
+    let vivid = 0;
+    for (let i = 0; i < px.length; i += 4) {
+      const [r, g, b] = [px[i], px[i + 1], px[i + 2]];
+      const high = Math.max(r, g, b), spread = high - Math.min(r, g, b);
+      if (spread < 24) continue;
+      const hue = ((high === r ? (g - b) / spread : high === g ? 2 + (b - r) / spread : 4 + (r - g) / spread) + 6) % 6;
+      const slot = Math.floor(hue * 4) % 24, vote = (spread / 255) ** 1.5;
+      votes[slot] += vote;
+      east[slot] += Math.cos((hue * Math.PI) / 3) * vote;
+      north[slot] += Math.sin((hue * Math.PI) / 3) * vote;
+      vivid += vote;
+    }
+    if (vivid < 3) return "#16191c"; // a black and white picture
+    let best = 0, most = -1;
+    const near = (list, k) => list[(k + 23) % 24] + list[k] + list[(k + 1) % 24];
+    for (let k = 0; k < 24; k++) if (near(votes, k) > most) most = near(votes, (best = k));
+    const hue = (Math.atan2(near(north, best), near(east, best)) * 180) / Math.PI;
+    // Dark yellows look dirty, so they are held closer to grey.
+    const yellow = Math.max(0, 1 - Math.abs(((hue + 360) % 360) - 56) / 32);
+    return `hsl(${Math.round((hue + 360) % 360)} ${Math.round(46 - yellow * 26)}% ${9.5 - yellow * 1.5}%)`;
+  }
+
+  function tintFrom(row, image) {
+    let shade = null;
+    const on = (e) => {
+      if (e.pointerType === "touch" || !image.complete || !image.naturalWidth) return;
+      try { shade ??= darkShade(image); } catch { return; }
+      root.style.setProperty("--liquid", shade);
+    };
+    const off = () => root.style.removeProperty("--liquid");
+    row.addEventListener("pointerenter", on);
+    row.addEventListener("focus", on);
+    row.addEventListener("pointerleave", off);
+    row.addEventListener("blur", off);
+  }
+
   function createItem(game, pos) {
     const row = document.createElement(game.href ? "a" : "div");
     row.className = "game";
+
+    const art = document.createElement("span");
+    art.className = "game-art";
+    row.append(art);
     if (game.href) {
       row.href = `play.html?game=${encodeURIComponent(game.href)}&title=${encodeURIComponent(game.title)}`;
     }
@@ -57,27 +110,18 @@
       thumb.className = "game-thumb";
       thumb.src = game.image;
       thumb.alt = "";
+      thumb.crossOrigin = "anonymous"; // so its colour can be read for the tint
       thumb.decoding = "async";
       thumb.loading = pos < 12 ? "eager" : "lazy";
-      row.append(thumb);
+      art.append(thumb);
+      tintFrom(row, thumb);
     }
-
-    const meta = document.createElement("span");
-    meta.className = "game-meta";
 
     const title = document.createElement("span");
     title.className = "game-title";
     title.textContent = game.title;
-    meta.append(title);
-
-    if (game.about) {
-      const about = document.createElement("span");
-      about.className = "game-about";
-      about.textContent = game.about;
-      meta.append(about);
-    }
-
-    row.append(meta);
+    title.title = game.title;
+    row.append(title);
 
     const item = document.createElement("li");
     item.append(row);
@@ -143,7 +187,21 @@
         const query = search.value.trim().toLowerCase();
         filtered = query ? index.filter((entry) => entry.haystack.includes(query)) : index;
         resetList();
+        scrollTo(0, 0);
       }, 100);
+    });
+
+    // Start typing anywhere to search. Escape clears it.
+    addEventListener("keydown", (e) => {
+      if (e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return;
+      if (e.key === "Escape" && document.activeElement === search) {
+        search.value = "";
+        search.dispatchEvent(new Event("input"));
+        search.blur();
+      } else if (e.key.length === 1 && e.key !== " " && document.activeElement !== search) {
+        search.focus({ preventScroll: true });
+        if (e.key === "/") e.preventDefault();
+      }
     });
   }
 

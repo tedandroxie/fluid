@@ -9,7 +9,11 @@ The page is a body of liquid. The wordmark sits half in it, and the dot of the
 controller icon on the home page opens Games, a separate page below the surface:
 the dot of the "i" leaps up, dives in, and the camera follows it down until it
 splits into the game panels. Going home
-merges them back into the dot, which pops up through the surface. Each game has its own liquid colour, and pointing at a game tints the whole page.
+merges them back into the dot, which pops up through the surface. 
+
+On the games page the square pictures stay dim and quiet until one is pointed at.
+It comes up to full colour and the page takes a very dark tint from it. Search sits
+in a slim bar that stays at the top, and typing anywhere starts a search.
 
 Behind it is a slowly drifting night sky with real constellations (the Big Dipper,
 Cassiopeia, Orion and Cygnus), faintly reflected in the liquid. Stars near
@@ -29,8 +33,8 @@ Colour appears only when a game is pointed at.
 | Air    | `#000000` | Above the surface                         |
 | Liquid | `#0F1215` | Below the surface                         |
 | Text   | `#F2F4F5` | Game names, wordmark above water, the dot |
-| Muted  | `#929AA1` | Descriptions, wordmark underwater         |
-| Tints  | `#34102A` `#111A4A` `#3A1808` | One deep colour per game |
+| Muted  | `#929AA1` | Quiet names, wordmark underwater          |
+| Tints  | from the picture | A very dark shade, worked out in `list.js` |
 
 Type is Gabarito. The wordmark is drawn in code, not set in a font.
 
@@ -41,7 +45,7 @@ Type is Gabarito. The wordmark is drawn in code, not set in a font.
     play.html       the player: one game in a frame, with the back button
     styles.css      styles for every page
     fluid.js        liquid surface, wordmark, floating dot
-    list.js         builds the panels on the games page
+    list.js         builds the panels, search and page tint on the games page
     transition.js   the dive between home and games
     open.js         a panel growing into its game, and shrinking back
     motion.js       animation speed and the reduced motion switch
@@ -54,15 +58,15 @@ Plain HTML, CSS and JavaScript with no build step, so it can be hosted anywhere.
 
 ## Stages
 
-1. Home page and games page (built)
-2. First game: put it in `games/<slug>/` and replace a placeholder in `games.js`
-3. Shared game frame: a way back to the home page, pause, restart, full screen
+1. Home page, games page and games (built)
+2. Recently played games at the top of the games page
+3. Player extras: restart, full screen
 4. Best scores saved on the player's device
 5. Launch: domain, hosting, share image, phone testing
 
 ## Adding a game
 
-    { title: "Name", about: "What you do, in a few words.", href: "games/name/", liquid: "#34102A" }
+    { title: "Name", about: "Who made it", href: "games/name/index.html", image: "assets/img/games/name.webp" }
 
-Pick a very dark liquid, so the page stays dark and the text stays readable.
+Use a square picture. `about` is not shown, but search looks at it.
 Leave out `href` and the game shows as coming soon.
