@@ -250,24 +250,33 @@
     ctx.clip();
 
     for (let i = 0; i < line.length; i++) line[i] = surface(i * GAP) - waterY;
-    moon.drawLight(ctx, { water: waterY, time, chop: Math.min(1.5, agitation * 5), gap: GAP, line,
+    const real = moon.drawLight(ctx, { sky: skyCanvas, liquid,
+      water: waterY, time, chop: Math.min(0.35, agitation * 1.4), gap: GAP, line,
       quiet: moon.x < originX + MARK.right * scale + 40 ? -MARK.water * scale : 0 });
 
     underCtx.clearRect(0, 0, under.width, under.height);
-    // The sky's reflection, flipped at the waterline
-    underCtx.save();
-    underCtx.globalAlpha = 0.35;
-    underCtx.setTransform(1, 0, 0, -1, 0, 2 * waterY * dpr);
-    underCtx.drawImage(skyCanvas, 0, 0);
-    underCtx.restore();
-    drawMark(underCtx, muted);
-    const bend = (still.matches ? 0 : 1) + Math.min(12, agitation * 30);
+    if (!real) {
+      // The sky's reflection, flipped at the waterline
+      underCtx.save();
+      underCtx.globalAlpha = 0.35;
+      underCtx.setTransform(1, 0, 0, -1, 0, 2 * waterY * dpr);
+      underCtx.drawImage(skyCanvas, 0, 0);
+      underCtx.restore();
+    }
+    // Letters dim with depth, with a little of the water showing through
+    const depth = underCtx.createLinearGradient(0, MARK.water, 0, 0);
+    depth.addColorStop(0, muted);
+    depth.addColorStop(1, "#6d757c");
+    underCtx.globalAlpha = real ? 0.9 : 1;
+    drawMark(underCtx, real ? depth : muted);
+    underCtx.globalAlpha = 1;
+    const bend = 1 + Math.min(12, agitation * 30);
     const strip = 2;
     for (let y = Math.max(0, Math.floor(waterY - H * 0.25)); y < H; y += strip) {
-      const dx = Math.sin(y * 0.045 - time * 2.2) * bend;
+      const dx = (Math.sin(y * 0.045 - time * 2.2) + Math.sin(y * 0.117 + time * 1.7) * 0.4) * bend;
       ctx.drawImage(under, 0, y * dpr, under.width, strip * dpr, dx, y, W, strip);
     }
-    drawUnderwaterShimmer();
+    if (!real) drawUnderwaterShimmer();
     ctx.fillStyle = muted;
     for (const b of bubbles) circle(b.x, b.y, b.r);
     ctx.restore();

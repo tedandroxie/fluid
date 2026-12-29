@@ -1,7 +1,8 @@
-// The moon on the home page, and its light on the water.
-// The moon is painted once from a map of its real seas and craters. The light is
-// worked out per pixel: the water is a rippled plane running to the horizon, and
-// a spot shines when its slope would bounce the moon towards the viewer.
+// The moon on the home page, and the surface of the water under it.
+// The moon is painted once from a map of its real seas and craters. The water is
+// worked out per pixel, as a rippled plane running to the horizon: each spot
+// mirrors a piece of sky or shows the dark below depending on how it is tilted,
+// and shines when its slope would bounce the moon towards the viewer.
 (() => {
   /* ---------- The moon ---------- */
 
@@ -106,7 +107,7 @@
     ctx.putImageData(image, 0, 0);
   }
 
-  /* ---------- The light on the water ---------- */
+  /* ---------- The water ---------- */
 
   const VERTEX = `#version 300 es
     void main() { gl_Position = vec4(vec2(gl_VertexID & 1, gl_VertexID >> 1) * 4.0 - 1.0, 0.0, 1.0); }`;
@@ -121,7 +122,9 @@
     uniform float chop;     // extra roughness after a splash
     uniform float quiet;    // px of water below the line to keep dim
     uniform float gap;      // px between surface points
+    uniform vec3 liquid;    // the water's own colour
     uniform highp sampler2D line; // the moving waterline, as offsets in px
+    uniform sampler2D sky;  // stars and constellations
     out vec4 color;
 
     float hash(vec2 p) {
@@ -165,7 +168,6 @@
       vec3 h = normalize(light - view);
       vec2 need = h.xz / h.y;
       float inReach = 1.0 - smoothstep(0.3, 0.45, abs(need.x));
-      if (inReach == 0.0) return;
 
       // Add up waves from swell to ripple. Any too small to see at this distance
       // are left out of the shape and counted as roughness instead.
@@ -188,7 +190,7 @@
         steep *= i < 5 ? 1.16 : 0.92;
       }
       // Ripples from splashes and the mouse, fading with depth.
-      tilt.x += (level(at.x + gap * 2.0) - level(at.x - gap * 2.0)) / gap * 0.09 * exp(-below / 45.0);
+      tilt.x += (level(at.x + gap * 2.0) - level(at.x - gap * 2.0)) / gap * 0.12 * exp(-below / 60.0);
 
       vec2 miss = tilt + need; // the slope there is, against the slope needed
       float fresnel = 0.02 + 0.98 * pow(1.0 - dot(light, h), 5.0);
@@ -205,8 +207,41 @@
       float glow = 0.92 * (1.0 - exp(-shine));
       glow *= inReach;
       glow *= 1.0 - smoothstep(0.52, 0.98, at.y / size.y);
-      glow += (hash(gl_FragCoord.xy) - 0.5) / 255.0 * step(0.002, glow);
-      color = vec4(vec3(0.93, 0.965, 1.0) * glow, glow);
+
+      // The surface itself. A face seen at a glancing angle mirrors the sky, which
+      // is palest low down and near the moon; one seen from above shows the depths.
+      vec3 normal = normalize(vec3(-tilt.x, 1.0, -tilt.y));
+      // Faces turned away hide behind the crest in front, so they roll off gently
+      // instead of all stopping at one shade. Unseen ripples soften it further.
+      float facing = dot(normal, -view), soft = 0.16 + sqrt(blur.x + blur.y);
+      facing = 0.5 * (facing + sqrt(facing * facing + soft * soft));
+      float mirror = 0.02 + 0.98 * pow(max(0.0, 1.0 - facing), 5.0);
+      float height = max(0.0, view.y + 2.0 * facing * normal.y); // of the sky it mirrors
+      float around = (side / focal) * (side / focal);
+      float air = (0.25 + 1.2 * exp(-height * 4.0)) * (0.45 + 0.75 * exp(-around * 2.6));
+      float relief = dot(tilt, vec2(-side / focal * 0.6, 1.0)) * -1.7;
+      float shade = 0.6 + mirror * air * 4.2 + relief;
+      shade *= mix(0.62, 1.0, smoothstep(0.0, 55.0, down)); // far water fades into the night
+
+      // Stars: the mirrored sky, pushed about by the slopes and drawn out downwards.
+      vec2 from = vec2(at.x, 2.0 * water - at.y + here);
+      vec2 push = tilt * vec2(26.0, 44.0) * smoothstep(0.0, 160.0, down);
+      vec3 stars = vec3(0);
+      for (int i = 0; i < 4; i++) {
+        vec2 q = (from + push * (0.55 + 0.3 * float(i))) / size;
+        stars += texture(sky, q).rgb * step(0.0, q.y) * 0.25;
+      }
+
+      // Towards the bottom it settles into plain liquid, for the dive into Games.
+      float settle = smoothstep(0.62, 0.98, at.y / size.y);
+      shade = max(shade, 0.25);
+      // Highlights lean to silver rather than deepening the liquid's blue.
+      float grey = dot(liquid, vec3(0.3, 0.6, 0.1));
+      vec3 tone = mix(liquid, grey * vec3(0.96, 1.0, 1.07), clamp(shade - 1.0, 0.0, 1.0) * 0.8);
+      vec3 body = mix(tone * shade, liquid, settle);
+      body += stars * 0.9 * (1.0 - settle) + vec3(0.93, 0.965, 1.0) * glow;
+      body += (hash(gl_FragCoord.xy) - 0.5) / 255.0 * (1.0 - settle);
+      color = vec4(body, 1.0);
     }`;
 
   function createLight() {
@@ -225,16 +260,22 @@
       }
       gl.linkProgram(program);
       if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
-        if (!gl.isContextLost()) console.warn("Moonlight is off:", gl.getProgramInfoLog(program));
+        if (!gl.isContextLost()) console.warn("Water surface is off:", gl.getProgramInfoLog(program));
         at = null;
         return;
       }
       gl.useProgram(program);
-      gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
-      for (const key of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, key, gl.NEAREST);
-      for (const key of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, key, gl.CLAMP_TO_EDGE);
+      ["line", "sky"].forEach((name, i) => {
+        const filter = i ? gl.LINEAR : gl.NEAREST;
+        gl.activeTexture(gl.TEXTURE0 + i);
+        gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
+        for (const key of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, key, filter);
+        for (const key of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, key, gl.CLAMP_TO_EDGE);
+        gl.uniform1i(gl.getUniformLocation(program, name), i);
+      });
+      gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
       at = {};
-      for (const name of ["size", "ratio", "moon", "water", "time", "chop", "quiet", "gap"]) {
+      for (const name of ["size", "ratio", "moon", "water", "time", "chop", "quiet", "gap", "liquid"]) {
         at[name] = gl.getUniformLocation(program, name);
       }
     }
@@ -245,7 +286,7 @@
     return {
       canvas,
       // Returns false if there is nothing to show.
-      render({ W, H, ratio, moon, water, time, chop, quiet, gap, line }) {
+      render({ W, H, ratio, moon, water, time, chop, quiet, gap, line, sky, liquid }) {
         if (!at) return false;
         const w = Math.round(W * ratio), h = Math.round(H * ratio);
         if (canvas.width !== w || canvas.height !== h) {
@@ -258,6 +299,9 @@
         gl.clear(gl.COLOR_BUFFER_BIT);
         // Only the water needs working out.
         gl.scissor(0, 0, w, Math.min(h, Math.ceil((H - water - Math.min(...line)) * ratio) + 2));
+        gl.activeTexture(gl.TEXTURE1);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, sky);
+        gl.activeTexture(gl.TEXTURE0);
         gl.texImage2D(gl.TEXTURE_2D, 0, gl.R32F, line.length, 1, 0, gl.RED, gl.FLOAT, line);
         gl.uniform2f(at.size, W, H);
         gl.uniform1f(at.ratio, ratio);
@@ -267,6 +311,7 @@
         gl.uniform1f(at.chop, chop);
         gl.uniform1f(at.quiet, quiet);
         gl.uniform1f(at.gap, gap);
+        gl.uniform3fv(at.liquid, liquid);
         gl.drawArrays(gl.TRIANGLES, 0, 3);
         return true;
       },
@@ -279,8 +324,23 @@
     create() {
       const disc = document.createElement("canvas");
       const light = createLight();
+      const small = document.createElement("canvas"); // the sky at half size, to mirror
+      const smallCtx = small.getContext("2d");
       const moon = { x: 0, y: 0, r: 0 };
       let W = 0, H = 0, ratio = 1, painted = 0;
+
+      // If frames keep arriving late, work the water out at a lower resolution.
+      let quality = 1, late = 0, last = 0;
+      function keepUp() {
+        const now = performance.now(), wait = now - last;
+        last = now;
+        if (wait > 100) return; // the page was idle or hidden, not slow
+        late = wait > 24 ? late + 1 : Math.max(0, late - 1);
+        if (late > 40 && quality > 0.5) {
+          quality *= 0.8;
+          late = 0;
+        }
+      }
 
       return {
         get x() { return moon.x; },
@@ -301,12 +361,22 @@
           const s = moon.r * HALO;
           ctx.drawImage(disc, moon.x - s, moon.y - s, s * 2, s * 2);
         },
+        // Paints the water. Returns false if this browser can't, so that a
+        // plainer version can be drawn instead.
         drawLight(ctx, scene) {
-          if (!light?.render({ W, H, ratio, moon, ...scene })) return;
-          ctx.save();
-          ctx.globalCompositeOperation = "lighter";
+          if (!light || !scene.sky) return false;
+          keepUp();
+          const w = Math.ceil(W / 2), h = Math.ceil(H / 2);
+          if (small.width !== w || small.height !== h) {
+            small.width = w;
+            small.height = h;
+          }
+          smallCtx.clearRect(0, 0, w, h);
+          smallCtx.drawImage(scene.sky, 0, 0, w, h);
+          const liquid = scene.liquid.match(/[\da-f]{2}/gi).map((v) => parseInt(v, 16) / 255);
+          if (!light.render({ W, H, ratio: ratio * quality, moon, ...scene, sky: small, liquid })) return false;
           ctx.drawImage(light.canvas, 0, 0, W, H);
-          ctx.restore();
+          return true;
         },
       };
     },

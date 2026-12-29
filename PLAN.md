@@ -14,7 +14,8 @@ merges them back into the dot, which pops up through the surface. Each game has 
 Behind it is a slowly drifting night sky with real constellations (the Big Dipper,
 Cassiopeia, Orion and Cygnus), faintly reflected in the liquid. Stars near
 the mouse lean in and connect to it. A nearly full moon lays a path of light on
-the water, broken up by the waves.
+the water, broken up by the waves. The whole surface is
+simulated: each wave mirrors the stars or shows the dark below.
 
 Everything else stays plain: one typeface, no cards, no tagline.
 
@@ -44,7 +45,7 @@ Type is Gabarito. The wordmark is drawn in code, not set in a font.
     transition.js   the dive between home and games
     open.js         a panel growing into its game, and shrinking back
     motion.js       animation speed and the reduced motion switch
-    moon.js         the moon and its light on the water
+    moon.js         the moon and the simulated water surface
     stars.js        the constellations behind both pages
     games.js        the list of games (the only file to edit when adding one)
     games/<slug>/   one self-contained folder per game
