@@ -4,6 +4,7 @@
 // it animates. Both pages have a .stage element: the panel in mid-flight.
 (() => {
   const root = document.documentElement;
+  const { signal } = window.FluidPage; // fires when this page is swapped out
   const { SPEED, gentle } = window.FluidMotion;
   const KEY = "fluid-game";
   const GROW = 620, SHRINK = 620, DIM = 0.28; // DIM is matched in styles.css
@@ -39,7 +40,7 @@
   /* ---------- Games page ---------- */
 
   function gamesPage() {
-    const type = performance.getEntriesByType("navigation")[0]?.type;
+    const type = window.FluidPage.type;
     const landing = !!state?.closing;
     // list.js uses this to put the search, panels and scroll back as they were.
     const returning = state && (landing || type === "back_forward") ? state : null;
@@ -123,12 +124,12 @@
         document.body.style.paddingRight = `${innerWidth - root.clientWidth}px`;
         root.classList.add("opening");
         veil(0, 1, { duration: 350 });
-        fly(panel, true).then(() => { location.href = url.href; }, () => {});
+        fly(panel, true).then(() => window.FluidPage.go(url.href), () => {});
       });
-    });
+    }, { signal });
 
     // The browser's Back button can bring the page back mid-flight.
-    addEventListener("pageshow", (e) => { if (e.persisted) reset(); });
+    addEventListener("pageshow", (e) => { if (e.persisted) reset(); }, { signal });
   }
 
   /* ---------- Player page ---------- */
@@ -152,6 +153,7 @@
       },
       // The game is ready, or there is nothing to wait for: clear the stage.
       ready() {
+        if (signal.aborted) return;
         cover ??= run(stage(), [{ opacity: 1 }, { opacity: 0 }], { duration: 450 });
       },
     };
@@ -171,20 +173,21 @@
         const from = getComputedStyle(stage()).opacity;
         run(stage(), [{ opacity: from }, { opacity: 1 }], { duration: 260 }).then(() => {
           save({ ...state, closing: true });
-          location.href = back;
+          window.FluidPage.go(back);
           // Some games ask before you leave. If you stay, show the game again.
           setTimeout(uncover, 3000);
         }, () => {});
       });
-    });
+    }, { signal });
 
     function uncover() {
+      if (signal.aborted) return;
       save({ ...state, closing: false });
       running.forEach((a) => a.cancel());
       running = [];
       root.classList.remove("closing");
       stage().style.opacity = 0;
     }
-    addEventListener("pageshow", (e) => { if (e.persisted) uncover(); });
+    addEventListener("pageshow", (e) => { if (e.persisted) uncover(); }, { signal });
   }
 })();

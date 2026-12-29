@@ -449,7 +449,7 @@
     visible = entry.isIntersecting;
     update();
   }).observe(hero);
-  still.addEventListener("change", update);
+  still.addEventListener("change", update, { signal: window.FluidPage.signal });
   resize();
   update();
 })();

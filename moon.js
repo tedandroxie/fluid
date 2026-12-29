@@ -281,6 +281,10 @@
     }
     canvas.addEventListener("webglcontextlost", (e) => { e.preventDefault(); at = null; });
     canvas.addEventListener("webglcontextrestored", build);
+    window.FluidPage.signal.addEventListener("abort", () => {
+      at = null;
+      gl.getExtension("WEBGL_lose_context")?.loseContext(); // free the graphics memory
+    });
     build();
 
     return {

@@ -5,6 +5,7 @@
 // Loaded in <head> so an arriving page never flashes before it animates.
 (() => {
   const root = document.documentElement;
+  const { signal } = window.FluidPage; // fires when this page is swapped out
   const KEY = "fluid-arriving";
   const R = 14; // radius of a droplet between pages, matched in styles.css
   const isHome = root.classList.contains("home");
@@ -41,6 +42,7 @@
     return new Promise((resolve) => {
       let start = null;
       const tick = (now) => {
+        if (signal.aborted) return;
         start ??= now;
         const progress = Math.min(1, ((now - start) * SPEED) / ms);
         draw(progress);
@@ -64,6 +66,7 @@
   }
 
   function reset() {
+    if (signal.aborted) return;
     cancelAnimationFrame(frame);
     running.forEach((a) => a.cancel());
     layer?.remove();
@@ -281,17 +284,21 @@
 
     document.querySelector("a[data-corner]").addEventListener("click", (e) => {
       // Leave new-tab clicks alone, and skip the show if one is already playing.
-      if (busy || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      if (e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
       e.preventDefault();
       const href = e.currentTarget.href;
+      if (busy) {
+        window.FluidPage.go(href);
+        return;
+      }
       busy = true;
       (isHome ? travel(false) : merge()).then(() => {
         try { sessionStorage.setItem(KEY, "yes"); } catch {}
-        location.href = href;
+        window.FluidPage.go(href);
       }, () => {});
     });
-  });
+  }, { signal });
 
   // Coming back with the browser's Back button can restore the page mid-exit.
-  addEventListener("pageshow", (e) => { if (e.persisted) reset(); });
+  addEventListener("pageshow", (e) => { if (e.persisted) reset(); }, { signal });
 })();

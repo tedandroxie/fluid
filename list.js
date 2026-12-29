@@ -1,6 +1,7 @@
 // Builds the panels on the games page from games.js.
 (() => {
   const BATCH = 60;
+  const { signal } = window.FluidPage; // fires when this page is swapped out
 
   const list = document.getElementById("games");
   const search = document.getElementById("search");
@@ -180,13 +181,14 @@
   }
 
   const markScroll = () => root.classList.toggle("scrolled", scrollY > 8);
-  addEventListener("scroll", markScroll, { passive: true });
+  addEventListener("scroll", markScroll, { passive: true, signal });
 
   if (search) {
     let timer = 0;
     search.addEventListener("input", () => {
       clearTimeout(timer);
       timer = setTimeout(() => {
+        if (signal.aborted) return;
         const query = search.value.trim().toLowerCase();
         filtered = query ? index.filter((entry) => entry.haystack.includes(query)) : index;
         resetList();
@@ -205,7 +207,7 @@
         search.focus({ preventScroll: true });
         if (e.key === "/") e.preventDefault();
       }
-    });
+    }, { signal });
   }
 
   // Coming back from a game: same search, same panels, same scroll position.

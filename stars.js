@@ -218,6 +218,7 @@
 
   // The figures sit in the margins beside the panels, clear of the names. On
   // screens with no margin to spare there are only loose stars.
+  const { signal } = window.FluidPage; // fires when this page is swapped out
   const sky = create(canvas, (W, H) => {
     const margin = (W - 1024) / 2;
     if (margin < 130) return [];
@@ -236,6 +237,7 @@
   let frame = 0, before = 0;
 
   function tick(now) {
+    if (signal.aborted) return;
     sky.step(Math.min(0.05, Math.max(0, now - before) / 1000), !still.matches);
     before = now;
     sky.draw();
@@ -256,9 +258,9 @@
     sky.resize(canvas.clientWidth, canvas.clientHeight, Math.min(devicePixelRatio || 1, 2));
     sky.draw();
   }).observe(canvas);
-  addEventListener("pointermove", point);
-  addEventListener("pointerdown", point);
-  document.documentElement.addEventListener("pointerleave", () => point(null));
-  still.addEventListener("change", wake);
+  addEventListener("pointermove", point, { signal });
+  addEventListener("pointerdown", point, { signal });
+  document.documentElement.addEventListener("pointerleave", () => point(null), { signal });
+  still.addEventListener("change", wake, { signal });
   wake();
 })();

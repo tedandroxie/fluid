@@ -48,6 +48,7 @@ Type is Gabarito. The wordmark is drawn in code, not set in a font.
     styles.css      styles for every page
     fluid.js        liquid surface, wordmark, floating dot
     list.js         builds the panels, search and page tint on the games page
+    page.js         swaps pages in place, so no browser shows a gap between them
     transition.js   the dive between home and games
     open.js         a panel growing into its game, and shrinking back
     motion.js       animation speed and the reduced motion switch

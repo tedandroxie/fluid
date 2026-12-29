@@ -6,6 +6,7 @@
 // the light exactly where the other left it.
 (() => {
   const root = document.documentElement;
+  const { signal } = window.FluidPage; // fires when this page is swapped out
   const isHome = root.classList.contains("home");
   const KEY = "fluid-light"; // hands the time over, so the beams don't jump
 
@@ -172,6 +173,7 @@
   // With reduced motion on, the light moves only while it is being stirred, or
   // while the page is arriving or leaving.
   function tick(now) {
+    if (signal.aborted) return;
     const dt = pass(now), carried = now < moving;
     push *= Math.exp(-dt * 1.8);
     stir += (push - stir) * (1 - Math.exp(-dt * 5));
@@ -194,18 +196,18 @@
       if (last) push = Math.min(1, push + Math.hypot(e.clientX - last.x, e.clientY - last.y) / 700);
       last = mouse = { x: e.clientX, y: e.clientY };
       wake();
-    });
-    addEventListener("scroll", wake, { passive: true });
+    }, { signal });
+    addEventListener("scroll", wake, { passive: true, signal });
     // Pointing at a game with the keyboard changes the tint too.
-    addEventListener("focusin", () => { push = Math.max(push, 0.25); wake(); });
+    addEventListener("focusin", () => { push = Math.max(push, 0.25); wake(); }, { signal });
     new ResizeObserver(() => {
       measure();
       if (!frame) sink = scrolled();
       draw();
     }).observe(canvas);
     // The games may not have been there to measure yet.
-    addEventListener("DOMContentLoaded", () => { measure(); draw(); });
-    still.addEventListener("change", wake);
+    addEventListener("DOMContentLoaded", () => { measure(); draw(); }, { signal });
+    still.addEventListener("change", wake, { signal });
     wake();
   }
 
@@ -225,7 +227,13 @@
       if (arriving) {
         try { time = Number(sessionStorage.getItem(KEY)) || time; } catch {}
       }
-      addEventListener("pagehide", () => { try { sessionStorage.setItem(KEY, time); } catch {} });
+      const handOver = () => { try { sessionStorage.setItem(KEY, time); } catch {} };
+      addEventListener("pagehide", handOver, { signal });
+      signal.addEventListener("abort", () => {
+        handOver();
+        at = null;
+        gl.getExtension("WEBGL_lose_context")?.loseContext(); // free the graphics memory
+      });
       if (isHome) {
         // Otherwise draw it unlit, so the graphics card has it ready before the
         // first dive. The layer stays in place, clear, and never has to switch on.
