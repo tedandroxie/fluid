@@ -34,11 +34,28 @@
 
   // layout(W, H) returns [name, left, top, size] for each figure: left and top
   // as fractions of the area, size in px.
-  function create(canvas, layout) {
+  function create(canvas, layout, options = {}) {
     const ctx = canvas.getContext("2d");
+    const allowMeteors = !!options.meteors;
     let W = 0, H = 0, dpr = 1, time = 0;
     let stars = [], lines = [];
     let mouse = { x: 0, y: 0 }, inside = false, strength = 0;
+    let meteor = null, nextMeteor = 5 + Math.random() * 5;
+
+    function spawnMeteor() {
+      const dir = Math.random() < 0.5 ? 1 : -1;
+      const angle = (18 + Math.random() * 18) * (Math.PI / 180);
+      const speed = 520 + Math.random() * 260;
+      meteor = {
+        x: W * (0.12 + Math.random() * 0.76),
+        y: H * (0.04 + Math.random() * 0.24),
+        vx: Math.cos(angle) * speed * dir,
+        vy: Math.sin(angle) * speed,
+        len: 75 + Math.random() * 55,
+        age: 0,
+        life: 0.55 + Math.random() * 0.3,
+      };
+    }
 
     const sky = {
       busy: false, // still easing towards or away from the mouse
@@ -51,6 +68,7 @@
         canvas.height = Math.round(H * dpr);
         stars = [];
         lines = [];
+        meteor = null;
 
         const add = (star) => stars.push({ ...star, x: star.homeX, y: star.homeY, leanX: 0, leanY: 0 });
         const random = seeded(4127);
@@ -87,14 +105,29 @@
             s.homeX = (s.homeX + s.vx * dt + W) % W;
             s.homeY = (s.homeY + s.vy * dt + H) % H;
           }
+          if (allowMeteors && W > 0 && H > 0) {
+            if (meteor) {
+              meteor.age += dt;
+              meteor.x += meteor.vx * dt;
+              meteor.y += meteor.vy * dt;
+              if (meteor.age >= meteor.life) {
+                meteor = null;
+                nextMeteor = 9 + Math.random() * 11;
+              }
+            } else {
+              nextMeteor -= dt;
+              if (nextMeteor <= 0) spawnMeteor();
+            }
+          }
         }
         place(1 - Math.exp(-dt * 6));
       },
 
       draw() {
+        const text = getComputedStyle(document.documentElement).getPropertyValue("--text").trim();
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
         ctx.clearRect(0, 0, W, H);
-        ctx.fillStyle = ctx.strokeStyle = getComputedStyle(document.documentElement).getPropertyValue("--text");
+        ctx.fillStyle = ctx.strokeStyle = text;
         ctx.lineWidth = 1;
 
         for (const [a, b] of lines) join(stars[a], stars[b], 0.22, true);
@@ -106,6 +139,31 @@
           ctx.arc(s.x, s.y, s.r + near * 0.6, 0, Math.PI * 2);
           ctx.fill();
         }
+        if (meteor) {
+          const fade = Math.sin((meteor.age / meteor.life) * Math.PI);
+          const mag = Math.hypot(meteor.vx, meteor.vy) || 1;
+          const tailX = meteor.x - (meteor.vx / mag) * meteor.len;
+          const tailY = meteor.y - (meteor.vy / mag) * meteor.len;
+          const grad = ctx.createLinearGradient(meteor.x, meteor.y, tailX, tailY);
+          grad.addColorStop(0, text);
+          grad.addColorStop(1, "rgba(242, 244, 245, 0)");
+          ctx.save();
+          ctx.strokeStyle = grad;
+          ctx.lineWidth = 1.25;
+          ctx.lineCap = "round";
+          ctx.globalAlpha = fade * 0.75;
+          ctx.beginPath();
+          ctx.moveTo(meteor.x, meteor.y);
+          ctx.lineTo(tailX, tailY);
+          ctx.stroke();
+          ctx.fillStyle = text;
+          ctx.globalAlpha = fade * 0.9;
+          ctx.beginPath();
+          ctx.arc(meteor.x, meteor.y, 1.3, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+        ctx.globalAlpha = 1;
       },
     };
 

@@ -13,7 +13,7 @@
     ? [["bigDipper", 0.07, 0.12, Math.min(W * 0.24, H * 0.5)],
        ["cassiopeia", 0.46, 0.06, Math.min(W * 0.13, H * 0.24)],
        ["orion", 0.78, 0.07, Math.min(W * 0.16, H * 0.33)]]
-    : [["bigDipper", 0.1, 0.08, Math.min(W * 0.62, H * 0.36)]]);
+    : [["bigDipper", 0.1, 0.08, Math.min(W * 0.62, H * 0.36)]], { meteors: true });
   const still = matchMedia("(prefers-reduced-motion: reduce)");
   const styles = getComputedStyle(root);
 
@@ -34,7 +34,7 @@
   let W = 0, H = 0, dpr = 1, scale = 1, originX = 0, waterY = 0;
   let height = new Float32Array(0), speed = new Float32Array(0);
   let drops = [], bubbles = [];
-  let time = 0, agitation = 0;
+  let time = 0, agitation = 0, nextRain = 3.5;
   const dot = { x: 0, y: 0, vx: 0, vy: 0, r: 0, home: 0, min: 0, max: 0, wet: false, away: false };
 
   function resize() {
@@ -121,6 +121,22 @@
 
     if (!dot.away) floatDot();
 
+    if (!still.matches && !dot.away) {
+      nextRain -= STEP;
+      if (nextRain <= 0) {
+        nextRain = 4.5 + Math.random() * 7.5;
+        if (drops.length < 40 && W > 0) {
+          drops.push({
+            x: W * (0.08 + Math.random() * 0.84),
+            y: -6,
+            vy: 110 + Math.random() * 90,
+            r: 1.7 + Math.random() * 1.2,
+            rain: true,
+          });
+        }
+      }
+    }
+
     drops = drops.filter((d) => {
       d.vy += GRAVITY * STEP;
       d.y += d.vy * STEP;
@@ -154,6 +170,33 @@
     c.restore();
   }
 
+  function drawUnderwaterShimmer() {
+    if (height.length < 3) return;
+    const colW = GAP * 2;
+    const grad = ctx.createLinearGradient(0, 0, 0, 1);
+    grad.addColorStop(0, "rgba(242, 244, 245, 1)");
+    grad.addColorStop(1, "rgba(242, 244, 245, 0)");
+    ctx.save();
+    ctx.fillStyle = grad;
+    for (let i = 1; i < height.length - 1; i += 2) {
+      const x = i * GAP;
+      const sy = surface(x);
+      const curv = (height[i - 1] + height[i + 1]) * 0.5 - height[i];
+      const swell = still.matches ? 0 : 0.5 + 0.5 * Math.sin(x * 0.017 + time * 1.15);
+      const focus = Math.max(0, curv * 0.35 + swell * 0.25);
+      if (focus < 0.08) continue;
+      const alpha = Math.min(0.055, 0.012 + focus * 0.032);
+      const depth = 35 + Math.min(45, focus * 65);
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.translate(x - colW * 0.5, sy);
+      ctx.scale(1, depth);
+      ctx.fillRect(0, 0, colW + 1, 1);
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+
   function draw() {
     if (!canvas.width || !canvas.height) return; // hidden or collapsed
     const air = styles.getPropertyValue("--air").trim();
@@ -167,8 +210,29 @@
     sky.draw();
     ctx.drawImage(skyCanvas, 0, 0, W, H);
     drawMark(ctx, text);
-    ctx.fillStyle = text;
-    for (const d of drops) circle(d.x, d.y, d.r);
+    for (const d of drops) {
+      if (d.rain) {
+        const tail = 10 + Math.min(6, d.vy * 0.015);
+        const streak = ctx.createLinearGradient(d.x, d.y, d.x, d.y - tail);
+        streak.addColorStop(0, text);
+        streak.addColorStop(1, "rgba(242, 244, 245, 0)");
+        ctx.save();
+        ctx.strokeStyle = streak;
+        ctx.lineWidth = 1;
+        ctx.globalAlpha = 0.35;
+        ctx.beginPath();
+        ctx.moveTo(d.x, d.y);
+        ctx.lineTo(d.x, d.y - tail);
+        ctx.stroke();
+        ctx.globalAlpha = 0.65;
+        ctx.fillStyle = text;
+        circle(d.x, d.y, d.r);
+        ctx.restore();
+      } else {
+        ctx.fillStyle = text;
+        circle(d.x, d.y, d.r);
+      }
+    }
 
     // Everything below the surface
     ctx.save();
@@ -195,6 +259,7 @@
       const dx = Math.sin(y * 0.045 - time * 2.2) * bend;
       ctx.drawImage(under, 0, y * dpr, under.width, strip * dpr, dx, y, W, strip);
     }
+    drawUnderwaterShimmer();
     ctx.fillStyle = muted;
     for (const b of bubbles) circle(b.x, b.y, b.r);
     ctx.restore();
@@ -303,6 +368,7 @@
     drops = [];
     bubbles = [];
     agitation = dot.vx = dot.vy = 0;
+    nextRain = 3.5;
     dot.x = dot.home;
     dot.y = waterY - dot.r * 0.2;
     draw();
