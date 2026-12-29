@@ -74,6 +74,8 @@
     all(".game").forEach((panel) => { panel.style.visibility = ""; });
     if (isHome) {
       document.getElementById("hero").style.transform = "";
+      document.getElementById("upper-sky").style.transform = "";
+      FluidDepths.dive(1, 0); // no light left on
       FluidDot.put();
     } else {
       FluidDepths.settle(true);
@@ -105,7 +107,9 @@
     let camera = 0;
     for (let i = 0; i <= steps; i++) {
       const t = i / steps, y = height(t);
-      camera += (y - dot.y - camera) * 0.075;
+      // It only half follows the leap, so the sea stays in view.
+      const lift = y - dot.y;
+      camera += ((lift < 0 ? lift * 0.4 : lift) - camera) * 0.075;
       // Ease the last of the lag away so the dot ends in the middle of the screen.
       const k = Math.max(0, (t - 0.65) / 0.35), settle = k * k * (3 - 2 * k);
       path.push({ y, camera: camera + (y - H / 2 - camera) * settle });
@@ -121,7 +125,7 @@
     const dot = FluidDot.take(backwards);
     if (gentle) return travelGently(dot, backwards);
 
-    const hero = document.getElementById("hero");
+    const scenery = [document.getElementById("hero"), document.getElementById("upper-sky")];
     const follow = plot(dot), end = centre(), H = innerHeight;
     root.classList.add("diving");
     if (backwards) fade("[data-corner]", 0, 1, { duration: 400, delay: DIVE * 0.75 });
@@ -149,7 +153,7 @@
       const r = dot.r + (R - dot.r) * across;
       const stretch = Math.min(0.28, Math.abs(speed) * 0.07);
 
-      hero.style.transform = `translateY(${-camera}px)`;
+      for (const el of scenery) el.style.transform = `translateY(${-camera}px)`;
       ball.style.transform = `translate(${dot.x + (end.x - dot.x) * across}px, ${y - camera}px) ` +
         `scale(${(r / R) * (1 - stretch * 0.6)}, ${(r / R) * (1 + stretch)})`;
 

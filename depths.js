@@ -42,6 +42,8 @@
     void main() {
       vec2 at = vec2(gl_FragCoord.x, size.y * ratio - gl_FragCoord.y) / ratio;
       float down = at.y / size.y + depth;
+      color = vec4(0);
+      if (show <= 0.0 || down < -0.012) return; // no light, or above the waterline
 
       // The mouse sends a soft ring through the light around it.
       vec2 off = at - mouse;
@@ -116,7 +118,7 @@
   let W = 0, H = 0, column = 0;
   let ratio = 1;
   let time = 40, stir = 0, push = 0, sink = 0, late = 0;
-  let show = 1; // overall strength
+  let show = 1, drawn = false; // overall strength, and whether anything is drawn yet
   let hold = 1, holdTo = 1; // how far the light is held back behind the games
   let leaving = false, moving = 0; // until when to keep moving, whatever the settings
   let mouse = { x: -999, y: -999 }, last = null;
@@ -225,7 +227,10 @@
       }
       addEventListener("pagehide", () => { try { sessionStorage.setItem(KEY, time); } catch {} });
       if (isHome) {
+        // Otherwise draw it unlit, so the graphics card has it ready before the
+        // first dive. The layer stays in place, clear, and never has to switch on.
         if (arriving) FluidDepths.dive(-1, 1);
+        else FluidDepths.dive(1, 0);
       } else {
         if (arriving) hold = holdTo = 0;
         draw();
@@ -236,7 +241,8 @@
     // One frame of the dive. surface is where the waterline is, in screens from
     // the top. The beams hang from it, and once it has gone they stay with you.
     dive(surface, strength) {
-      if (!at) return;
+      if (!at || (strength <= 0 && show <= 0 && drawn)) return; // already clear
+      drawn = true;
       measure();
       time += pass(performance.now());
       const s = 0.1;
