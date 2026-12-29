@@ -1,6 +1,6 @@
 html,
 body {
-  background: #000 !important;
+  background: #0f1215 !important;
 }
 
 #unity-cdn-loading {
@@ -12,16 +12,16 @@ body {
   margin: 0;
   padding: 24px;
   box-sizing: border-box;
-  background: #0a0a0a;
-  color: #fff;
-  font-family: "Comic Sans MS", "Comic Sans", cursive;
-  font-size: clamp(18px, 4vw, 48px);
-  line-height: 1.4;
+  background: #0f1215;
+  color: #f2f4f5;
+  font-family: Gabarito, system-ui, sans-serif;
+  font-size: clamp(16px, 2.5vw, 24px);
+  line-height: 1.5;
   text-align: center;
 }
 
 /* The placeholder text is only for the fallback: keep it out of sight while
-   the loading screen script is on its way, so the old screen never flashes. */
+   the loading screen script is on its way, so the fallback never flashes. */
 #unity-cdn-loading:not(.loader-ui):not(.loader-fallback) {
   color: transparent;
 }

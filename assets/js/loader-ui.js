@@ -4,8 +4,10 @@
 window.LoaderUI = (() => {
   // .js/.css/images are cached for a day. After changing any loader asset run
   // `node scripts/bump-loader-version.js` to refresh this and every ?v= tag.
-  const VERSION = "5ihzga0k8a";
+  const VERSION = "fluid-1";
   const asset = (path) => new URL(`${path}?v=${VERSION}`, location.origin).href;
+  const FONT_URL =
+    "https://fonts.googleapis.com/css2?family=Gabarito:wght@400&display=swap";
   const CATALOG = "/assets/json/load/g.json";
   // Catalogue covers under /misc/ are served from the 55gms/assets repo, on
   // the commit scripts/pin-game-assets.js pins each folder to.
@@ -99,9 +101,12 @@ window.LoaderUI = (() => {
     for (const name of ["role", "aria-live", "aria-atomic"])
       overlay.removeAttribute(name);
     overlay.classList.add("loader-ui");
-    try {
-      overlay.dataset.theme = localStorage.getItem("siteTheme") || "legacy";
-    } catch {}
+    if (!document.querySelector(`link[href="${FONT_URL}"]`)) {
+      const font = document.createElement("link");
+      font.rel = "stylesheet";
+      font.href = FONT_URL;
+      document.head.appendChild(font);
+    }
     overlay.innerHTML = `
       <div class="loader" hidden>
         <div class="loader-cover" aria-hidden="true">
@@ -121,6 +126,7 @@ window.LoaderUI = (() => {
         </div>
         <div class="loader-live">
           <p class="loader-line">
+            <span class="loader-dot" aria-hidden="true"></span>
             <span class="loader-status" role="status" aria-live="polite"
               aria-atomic="true">${STATUS.preparing}</span>
             <span class="loader-speed" aria-hidden="true"></span>
